@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 190" fill="none">
+  <circle cx="190" cy="58" r="44" fill="#F6D98B" opacity="0.45"/>
+  <ellipse cx="145" cy="158" rx="96" ry="12" fill="#FFD6C2" opacity="0.5"/>
+  <!-- Stack of books -->
+  <rect x="64" y="132" width="128" height="22" rx="6" fill="#B7C9A8"/>
+  <rect x="74" y="137" width="108" height="12" rx="3" fill="#FFFCF7" opacity="0.85"/>
+  <rect x="64" y="132" width="14" height="22" rx="4" fill="#92AA80"/>
+  <rect x="78" y="110" width="106" height="22" rx="6" fill="#F28C78"/>
+  <rect x="88" y="115" width="88" height="12" rx="3" fill="#FFFCF7" opacity="0.88"/>
+  <rect x="78" y="110" width="14" height="22" rx="4" fill="#C96F52"/>
+  <rect x="92" y="92" width="82" height="18" rx="5" fill="#F6D98B"/>
+  <rect x="100" y="96" width="66" height="10" rx="2" fill="#FFFCF7" opacity="0.85"/>
+  <rect x="92" y="92" width="12" height="18" rx="3" fill="#DFB653"/>
+  <!-- Ceramic vase -->
+  <path d="M119 92C119 79 124 72 127 68H141C144 72 149 79 149 92H119Z" fill="#FFFCF7" stroke="#C96F52" stroke-width="2"/>
+  <path d="M121 82H147" stroke="#FFD6C2" stroke-width="4" stroke-linecap="round"/>
+  <!-- Botanical stems & bloom -->
+  <path d="M134 68C134 52 132 39 125 27" stroke="#735447" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M134 68C139 54 148 41 162 34" stroke="#735447" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M134 68C123 58 113 52 101 51" stroke="#735447" stroke-width="2" stroke-linecap="round"/>
+  <path d="M115 56C106 54 102 48 101 41C109 42 114 48 115 56Z" fill="#B7C9A8"/>
+  <path d="M129 45C120 40 116 34 115 26C123 28 128 36 129 45Z" fill="#B7C9A8"/>
+  <path d="M144 50C147 41 154 37 161 37C159 45 153 49 144 50Z" fill="#B7C9A8"/>
+  <path d="M125 27C119 20 119 14 125 10C131 14 131 20 125 27Z" fill="#C96F52"/>
+  <path d="M125 27C116 26 111 21 112 15C119 16 123 20 125 27Z" fill="#F28C78"/>
+  <path d="M125 27C134 26 139 21 138 15C131 16 127 20 125 27Z" fill="#F28C78"/>
+  <circle cx="125" cy="21" r="3" fill="#F6D98B"/>
+  <!-- Small sparkle/blossoms -->
+  <circle cx="174" cy="64" r="7" fill="#FFD6C2"/>
+  <circle cx="174" cy="64" r="2.8" fill="#C96F52"/>
+  <circle cx="52" cy="86" r="5" fill="#B7C9A8" opacity="0.7"/>
+  <circle cx="212" cy="112" r="4.5" fill="#F28C78" opacity="0.55"/>
+  <!-- Warm mug -->
+  <rect x="196" y="124" width="28" height="28" rx="6" fill="#FFFCF7" stroke="#735447" stroke-width="2"/>
+  <path d="M224 131C231 131 232 143 224 143" stroke="#735447" stroke-width="2" stroke-linecap="round"/>
+  <path d="M204 117C204 113 207 112 206 108" stroke="#C96F52" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+  <path d="M214 117C214 112 217 111 216 106" stroke="#C96F52" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+  <!-- Sparkles -->
+  <path d="M84 44L86 38L88 44L94 46L88 48L86 54L84 48L78 46L84 44Z" fill="#F6D98B"/>
+  <path d="M218 42L219.5 38L221 42L225 43.5L221 45L219.5 49L218 45L214 43.5L218 42Z" fill="#F28C78" opacity="0.75"/>
+</svg>

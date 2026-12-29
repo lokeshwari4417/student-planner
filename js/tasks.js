@@ -1,0 +1,301 @@
+/* ==========================================================================
+   StudyBloom — Tasks Manager View (Filters, Search, Sort & Overdue Section)
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const { localDateStr, uid } = global.StudyBloomStorage;
+  const U = global.StudyBloomUtils;
+
+  const filters = {
+    search: '',
+    priority: 'all',
+    subjectId: 'all',
+    status: 'all',
+    sortBy: 'dueDate'
+  };
+
+  function openTaskModal(app, defaults = {}, existing = null) {
+    const state = app.state;
+    const isEdit = Boolean(existing);
+    const subjOptions = `<option value="">No specific subject</option>` + state.subjects
+      .map((s) => `<option value="${s.id}" ${(existing?.subjectId || defaults.subjectId) === s.id ? 'selected' : ''}>${U.escapeHtml(s.name)}</option>`)
+      .join('');
+
+    const contentHtml = `
+      <form id="taskForm" novalidate>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="form-label" for="taskTitle">Task Title *</label>
+            <input class="input" id="taskTitle" type="text" maxlength="160" required placeholder="e.g., Complete Calculus Problem Set 7" value="${U.escapeHtml(existing?.title || '')}" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="taskSubject">Subject</label>
+            <select class="select" id="taskSubject">${subjOptions}</select>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="taskDue">Due Date *</label>
+            <input class="input" id="taskDue" type="date" required value="${U.escapeHtml(existing?.dueDate || defaults.dueDate || localDateStr())}" />
+          </div>
+
+          <div class="form-field full">
+            <label class="form-label" for="taskPriority">Priority</label>
+            <select class="select" id="taskPriority">
+              <option value="high" ${(existing?.priority || 'medium') === 'high' ? 'selected' : ''}>High Priority</option>
+              <option value="medium" ${(existing?.priority || 'medium') === 'medium' ? 'selected' : ''}>Medium Priority</option>
+              <option value="low" ${(existing?.priority || 'medium') === 'low' ? 'selected' : ''}>Low Priority</option>
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label class="form-label" for="taskNotes">Notes (optional)</label>
+            <textarea class="textarea" id="taskNotes" maxlength="400" placeholder="Key pages, checklist reminders, or details…">${U.escapeHtml(existing?.notes || '')}</textarea>
+          </div>
+
+          <div class="form-field full" id="taskErr" hidden></div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="taskCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Task' : 'Add Task'}</button>
+        </div>
+      </form>
+    `;
+
+    U.openModal({
+      title: isEdit ? 'Edit Task' : 'Quick Add Task',
+      subtitle: 'Break big goals into calm, doable actions.',
+      contentHtml,
+      onMount(bodyEl, close) {
+        bodyEl.querySelector('#taskCancel').addEventListener('click', close);
+        bodyEl.querySelector('#taskForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = bodyEl.querySelector('#taskTitle').value.trim();
+          const subjectId = bodyEl.querySelector('#taskSubject').value;
+          const dueDate = bodyEl.querySelector('#taskDue').value;
+          const priority = bodyEl.querySelector('#taskPriority').value;
+          const notes = bodyEl.querySelector('#taskNotes').value.trim();
+          const errEl = bodyEl.querySelector('#taskErr');
+
+          if (!title) {
+            errEl.hidden = false;
+            errEl.innerHTML = `<span class="form-error">Please enter a task title.</span>`;
+            return;
+          }
+          if (!dueDate) {
+            errEl.hidden = false;
+            errEl.innerHTML = `<span class="form-error">Please choose a due date.</span>`;
+            return;
+          }
+
+          if (isEdit) {
+            Object.assign(existing, { title, subjectId, dueDate, priority, notes });
+            U.showToast('Task updated!');
+          } else {
+            state.tasks.unshift({
+              id: uid('task'),
+              title,
+              subjectId,
+              dueDate,
+              priority,
+              completed: false,
+              completedAt: null,
+              notes,
+              createdAt: new Date().toISOString()
+            });
+            U.showToast('Task added to your planner!');
+          }
+          close();
+          app.commit();
+        });
+      }
+    });
+  }
+
+  function toggleComplete(app, id) {
+    const task = app.state.tasks.find((t) => t.id === id);
+    if (!task) return;
+    task.completed = !task.completed;
+    task.completedAt = task.completed ? new Date().toISOString() : null;
+    U.showToast(task.completed ? 'Nice job! Task completed.' : 'Task reopened.', task.completed ? 'success' : 'info');
+    app.commit({ checkGoals: task.completed });
+  }
+
+  async function deleteTask(app, id) {
+    const task = app.state.tasks.find((t) => t.id === id);
+    if (!task) return;
+    const ok = await U.confirmDialog({
+      title: 'Delete task?',
+      message: `Remove “${task.title}” permanently?`,
+      confirmText: 'Delete task'
+    });
+    if (!ok) return;
+    app.state.tasks = app.state.tasks.filter((t) => t.id !== id);
+    U.showToast('Task removed.', 'info');
+    app.commit();
+  }
+
+  function renderTaskRow(state, t, todayStr) {
+    const subj = U.getSubject(state, t.subjectId);
+    const isOverdue = !t.completed && t.dueDate < todayStr;
+    const du = U.daysUntil(t.dueDate);
+    const dueLabel = t.dueDate === todayStr
+      ? 'Today'
+      : du === 1 ? 'Tomorrow'
+      : du === -1 ? 'Yesterday'
+      : U.formatReadableDate(t.dueDate);
+
+    return `
+      <div class="task-row ${t.completed ? 'completed' : ''}">
+        <button type="button" class="check-btn ${t.completed ? 'checked' : ''}" data-task-toggle="${t.id}" aria-label="${t.completed ? 'Reopen task' : 'Complete task'}">
+          <svg viewBox="0 0 24 24"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="item-body">
+          <div class="item-title">${U.escapeHtml(t.title)}</div>
+          <div class="item-meta">
+            ${subj ? `<span class="chip chip-subject" style="--subj-color:${subj.color};">${U.escapeHtml(subj.name)}</span>` : ''}
+            <span class="chip chip-${t.priority}">${t.priority.charAt(0).toUpperCase() + t.priority.slice(1)}</span>
+            <span class="item-meta-inline" style="${isOverdue ? 'color:var(--danger);font-weight:700;' : ''}"><i data-lucide="calendar"></i>${U.escapeHtml(dueLabel)}</span>
+            ${t.notes ? `<span class="muted" title="${U.escapeHtml(t.notes)}">· ${U.escapeHtml(t.notes.slice(0, 48))}${t.notes.length > 48 ? '…' : ''}</span>` : ''}
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="icon-btn sm" data-task-edit="${t.id}" aria-label="Edit task"><i data-lucide="pencil"></i></button>
+          <button type="button" class="icon-btn sm danger" data-task-delete="${t.id}" aria-label="Delete task"><i data-lucide="trash-2"></i></button>
+        </div>
+      </div>
+    `;
+  }
+
+  function applyFilters(tasks) {
+    const q = filters.search.trim().toLowerCase();
+    const list = tasks.filter((t) => {
+      if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
+      if (filters.subjectId !== 'all' && t.subjectId !== filters.subjectId) return false;
+      if (filters.status === 'pending' && t.completed) return false;
+      if (filters.status === 'completed' && !t.completed) return false;
+      if (q && !t.title.toLowerCase().includes(q) && !(t.notes || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const pOrder = { high: 0, medium: 1, low: 2 };
+    list.sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (filters.sortBy === 'priority') return (pOrder[a.priority] ?? 1) - (pOrder[b.priority] ?? 1) || a.dueDate.localeCompare(b.dueDate);
+      if (filters.sortBy === 'created') return (b.createdAt || '').localeCompare(a.createdAt || '');
+      return a.dueDate.localeCompare(b.dueDate);
+    });
+    return list;
+  }
+
+  function renderTaskListsOnly(container, app) {
+    const state = app.state;
+    const todayStr = localDateStr();
+    const listHost = container.querySelector('#tasksListHost');
+    if (!listHost) return;
+
+    const filtered = applyFilters(state.tasks);
+    const overdue = filtered.filter((t) => !t.completed && t.dueDate < todayStr);
+    const regular = filtered.filter((t) => t.completed || t.dueDate >= todayStr);
+
+    let html = '';
+    if (overdue.length && filters.status !== 'completed') {
+      html += `
+        <section class="overdue-section">
+          <h3 class="overdue-title"><i data-lucide="alert-triangle"></i>Overdue Tasks (${overdue.length})</h3>
+          <div class="item-list">${overdue.map((t) => renderTaskRow(state, t, todayStr)).join('')}</div>
+        </section>
+      `;
+    }
+
+    if (regular.length) {
+      html += `<div class="card"><div class="card-header"><h2 class="card-title">Study Tasks (${regular.length})</h2><span class="chip chip-done">${state.tasks.filter((t) => t.completed).length} completed total</span></div><div class="item-list">${regular.map((t) => renderTaskRow(state, t, todayStr)).join('')}</div></div>`;
+    } else if (!overdue.length) {
+      html += `<div class="card">${U.emptyStateHtml({
+        img: 'empty-tasks.svg',
+        title: state.tasks.length ? 'No matching tasks' : 'Your task list is serene',
+        text: state.tasks.length ? 'Try adjusting your search or filter selections.' : 'Add assignments, readings, or quick review steps to stay effortlessly organized.',
+        ctaLabel: state.tasks.length ? 'Clear Filters' : 'Add Task',
+        ctaId: state.tasks.length ? 'tasksClearFilters' : 'tasksEmptyAdd'
+      })}</div>`;
+    }
+
+    listHost.innerHTML = html;
+
+    listHost.querySelector('#tasksEmptyAdd')?.addEventListener('click', () => openTaskModal(app));
+    listHost.querySelector('#tasksClearFilters')?.addEventListener('click', () => {
+      Object.assign(filters, { search: '', priority: 'all', subjectId: 'all', status: 'all', sortBy: 'dueDate' });
+      render(container, app);
+    });
+    listHost.querySelectorAll('[data-task-toggle]').forEach((b) => b.addEventListener('click', () => toggleComplete(app, b.dataset.taskToggle)));
+    listHost.querySelectorAll('[data-task-edit]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const t = state.tasks.find((x) => x.id === b.dataset.taskEdit);
+        if (t) openTaskModal(app, {}, t);
+      });
+    });
+    listHost.querySelectorAll('[data-task-delete]').forEach((b) => b.addEventListener('click', () => deleteTask(app, b.dataset.taskDelete)));
+    U.refreshIcons(listHost);
+  }
+
+  function render(container, app) {
+    const state = app.state;
+    const pendingCount = state.tasks.filter((t) => !t.completed).length;
+
+    container.innerHTML = `
+      <div class="section-toolbar">
+        <div class="toolbar-group">
+          <span class="chip chip-warn"><i data-lucide="list-checks"></i>${pendingCount} pending</span>
+          <span class="chip chip-done"><i data-lucide="check-circle-2"></i>${state.tasks.length - pendingCount} done</span>
+        </div>
+        <button type="button" class="btn btn-primary" id="tasksAddBtn"><i data-lucide="plus"></i><span>New Task</span></button>
+      </div>
+
+      <div class="filters-bar">
+        <div class="search-input-wrap">
+          <i data-lucide="search"></i>
+          <input class="input" type="search" id="taskSearchInput" placeholder="Search tasks…" value="${U.escapeHtml(filters.search)}" aria-label="Search tasks" />
+        </div>
+        <select class="select" id="taskFilterPriority" style="width:auto;min-width:136px;" aria-label="Filter by priority">
+          <option value="all" ${filters.priority === 'all' ? 'selected' : ''}>All priorities</option>
+          <option value="high" ${filters.priority === 'high' ? 'selected' : ''}>High</option>
+          <option value="medium" ${filters.priority === 'medium' ? 'selected' : ''}>Medium</option>
+          <option value="low" ${filters.priority === 'low' ? 'selected' : ''}>Low</option>
+        </select>
+        <select class="select" id="taskFilterSubject" style="width:auto;min-width:146px;" aria-label="Filter by subject">
+          <option value="all">All subjects</option>
+          ${state.subjects.map((s) => `<option value="${s.id}" ${filters.subjectId === s.id ? 'selected' : ''}>${U.escapeHtml(s.name)}</option>`).join('')}
+        </select>
+        <select class="select" id="taskFilterStatus" style="width:auto;min-width:132px;" aria-label="Filter by status">
+          <option value="all" ${filters.status === 'all' ? 'selected' : ''}>All statuses</option>
+          <option value="pending" ${filters.status === 'pending' ? 'selected' : ''}>Pending</option>
+          <option value="completed" ${filters.status === 'completed' ? 'selected' : ''}>Completed</option>
+        </select>
+        <select class="select" id="taskSortBy" style="width:auto;min-width:142px;" aria-label="Sort tasks">
+          <option value="dueDate" ${filters.sortBy === 'dueDate' ? 'selected' : ''}>Sort: Due date</option>
+          <option value="priority" ${filters.sortBy === 'priority' ? 'selected' : ''}>Sort: Priority</option>
+          <option value="created" ${filters.sortBy === 'created' ? 'selected' : ''}>Sort: Newest</option>
+        </select>
+      </div>
+
+      <div id="tasksListHost"></div>
+    `;
+
+    container.querySelector('#tasksAddBtn').addEventListener('click', () => openTaskModal(app));
+    container.querySelector('#taskSearchInput').addEventListener('input', (e) => {
+      filters.search = e.target.value;
+      renderTaskListsOnly(container, app);
+    });
+    container.querySelector('#taskFilterPriority').addEventListener('change', (e) => { filters.priority = e.target.value; renderTaskListsOnly(container, app); });
+    container.querySelector('#taskFilterSubject').addEventListener('change', (e) => { filters.subjectId = e.target.value; renderTaskListsOnly(container, app); });
+    container.querySelector('#taskFilterStatus').addEventListener('change', (e) => { filters.status = e.target.value; renderTaskListsOnly(container, app); });
+    container.querySelector('#taskSortBy').addEventListener('change', (e) => { filters.sortBy = e.target.value; renderTaskListsOnly(container, app); });
+
+    renderTaskListsOnly(container, app);
+    U.refreshIcons(container);
+  }
+
+  global.StudyBloomTasks = { render, openTaskModal, toggleComplete, deleteTask };
+})(window);

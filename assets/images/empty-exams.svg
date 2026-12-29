@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" fill="none">
+  <ellipse cx="90" cy="118" rx="64" ry="10" fill="#FFD6C2" opacity="0.5"/>
+  <rect x="44" y="34" width="66" height="76" rx="10" fill="#FFFCF7" stroke="#735447" stroke-width="2"/>
+  <rect x="58" y="48" width="38" height="6" rx="3" fill="#C96F52" opacity="0.7"/>
+  <rect x="58" y="62" width="32" height="5" rx="2.5" fill="#FFD6C2"/>
+  <rect x="58" y="74" width="36" height="5" rx="2.5" fill="#B7C9A8"/>
+  <rect x="58" y="86" width="24" height="5" rx="2.5" fill="#F6D98B"/>
+  <!-- Little hourglass -->
+  <path d="M122 46H146L138 66L146 86H122L130 66L122 46Z" fill="#FFD6C2" stroke="#C96F52" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M120 46H148" stroke="#735447" stroke-width="3" stroke-linecap="round"/>
+  <path d="M120 86H148" stroke="#735447" stroke-width="3" stroke-linecap="round"/>
+  <path d="M126 83L134 73L142 83H126Z" fill="#F6D98B"/>
+  <path d="M30 48L32 42L34 48L40 50L34 52L32 58L30 52L24 50L30 48Z" fill="#F28C78" opacity="0.7"/>
+</svg>
