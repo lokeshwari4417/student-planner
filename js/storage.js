@@ -359,15 +359,29 @@
 
     const validTimerHistory = dedupeById(
       raw.timerHistory
-        .filter((h) => h && typeof h.id === 'string' && (isValidDateStr(h.date) || (typeof h.completedAt === 'string' && !Number.isNaN(new Date(h.completedAt).getTime()))))
+        .filter((h) => h && typeof h.id === 'string' && (isValidDateStr(h.studyDate || h.date) || (typeof h.completedAt === 'string' && !Number.isNaN(new Date(h.completedAt).getTime()))))
         .map((h) => {
-          const safeDate = isValidDateStr(h.date) ? h.date : localDateStr(new Date(h.completedAt));
+          const rawDate = h.studyDate || h.date;
+          const safeDate = isValidDateStr(rawDate) ? rawDate : localDateStr(new Date(h.completedAt));
+          const rawSec = Number(h.durationSeconds);
+          const rawMin = Number(h.durationMinutes);
+          const durationSeconds = (Number.isFinite(rawSec) && rawSec > 0)
+            ? Math.min(14400, Math.round(rawSec))
+            : Math.max(1, Math.min(14400, Math.round(((Number.isFinite(rawMin) && rawMin > 0) ? rawMin : 25) * 60)));
+          const safeType = h.type === 'focus' || h.mode === 'focus' || (!h.type && !h.mode) ? 'focus' : String(h.type || h.mode);
+          const safeStatus = typeof h.status === 'string' ? h.status : 'completed';
+          const safeStarted = typeof h.startedAt === 'string' && !Number.isNaN(new Date(h.startedAt).getTime()) ? h.startedAt : null;
           return {
             id: h.id.trim(),
-            subjectId: subjectIds.has(h.subjectId) ? h.subjectId : '',
-            mode: 'focus',
-            durationMinutes: Math.max(1, Math.min(240, Math.round(Number(h.durationMinutes) || 25))),
+            type: safeType,
+            mode: safeType,
+            status: safeStatus,
+            subjectId: h.subjectId && subjectIds.has(h.subjectId) ? h.subjectId : '',
+            startedAt: safeStarted,
             completedAt: typeof h.completedAt === 'string' ? h.completedAt : now,
+            durationSeconds,
+            durationMinutes: durationSeconds / 60,
+            studyDate: safeDate,
             date: safeDate,
             note: typeof h.note === 'string' ? h.note.trim().slice(0, 160) : '',
             ...(typeof h.sessionToken === 'string' && h.sessionToken ? { sessionToken: h.sessionToken.slice(0, 80) } : {})

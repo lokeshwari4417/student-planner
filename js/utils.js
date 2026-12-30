@@ -209,7 +209,25 @@
     return isValidDuration(s?.durationMinutes) ? Math.round(Number(s.durationMinutes)) : 0;
   }
 
+  function getTimerDurationSeconds(t) {
+    if (!t) return 0;
+    const sec = Number(t.durationSeconds);
+    if (Number.isFinite(sec) && sec > 0 && sec <= 86400) return Math.round(sec);
+    const min = Number(t.durationMinutes);
+    if (Number.isFinite(min) && min > 0 && min <= 1440) return Math.round(min * 60);
+    return 0;
+  }
+
+  function isCompletedFocusEntry(t) {
+    if (!t) return false;
+    const kind = t.type || t.mode || 'focus';
+    if (kind !== 'focus') return false;
+    if (t.status && t.status !== 'completed') return false;
+    return true;
+  }
+
   function getTimerLocalDate(t) {
+    if (t && typeof t.studyDate === 'string' && parseLocalDate(t.studyDate)) return t.studyDate;
     if (t && typeof t.date === 'string' && parseLocalDate(t.date)) return t.date;
     if (t && typeof t.completedAt === 'string') {
       const parsed = new Date(t.completedAt);
@@ -238,6 +256,7 @@
   function emptyDayBucket(dateStr, todayStr) {
     return {
       dateStr,
+      studySeconds: 0,
       studyMinutes: 0,
       scheduledMinutes: 0,
       completedSessions: 0,
@@ -270,7 +289,7 @@
       bucket.scheduledMinutes += dur;
       // Only genuinely completed sessions on today or past dates count as historical study activity
       if (s.completed && s.date <= todayStr) {
-        bucket.studyMinutes += dur;
+        bucket.studySeconds += Math.round(dur * 60);
         bucket.completedSessions += 1;
       }
     }
@@ -279,17 +298,19 @@
     const seenTokens = new Set();
     for (const t of state?.timerHistory || []) {
       if (!t || typeof t.id !== 'string' || seenTimer.has(t.id)) continue;
+      if (!isCompletedFocusEntry(t)) continue;
       if (t.sessionToken) {
         if (seenTokens.has(t.sessionToken)) continue;
         seenTokens.add(t.sessionToken);
       }
       const ds = getTimerLocalDate(t);
       if (!ds || ds > todayStr) continue;
-      if (!isValidDuration(t.durationMinutes)) continue;
+      const secs = getTimerDurationSeconds(t);
+      if (secs <= 0) continue;
       seenTimer.add(t.id);
 
       const bucket = ensure(ds);
-      bucket.studyMinutes += Math.round(Number(t.durationMinutes));
+      bucket.studySeconds += secs;
       bucket.focusSessions += 1;
     }
 
@@ -305,7 +326,8 @@
 
     const activeDates = [];
     for (const bucket of byDate.values()) {
-      if (!bucket.isFuture && (bucket.studyMinutes > 0 || bucket.completedTasks > 0)) {
+      bucket.studyMinutes = bucket.studySeconds / 60;
+      if (!bucket.isFuture && (bucket.studySeconds > 0 || bucket.completedTasks > 0)) {
         bucket.isActive = true;
         bucket.level = computeIntensityLevel(bucket.studyMinutes, bucket.completedTasks, goalMins);
         activeDates.push(bucket.dateStr);
@@ -351,7 +373,7 @@
 
   function getSubjectMinutes(state, subjectId, dateSet = null) {
     const todayStr = localDateStr();
-    let total = 0;
+    let totalSeconds = 0;
     const seenSess = new Set();
     for (const s of state?.sessions || []) {
       if (!s || typeof s.id !== 'string' || seenSess.has(s.id)) continue;
@@ -360,12 +382,13 @@
       const dur = getSessionDurationMinutes(s);
       if (dur <= 0) continue;
       seenSess.add(s.id);
-      total += dur;
+      totalSeconds += Math.round(dur * 60);
     }
     const seenTimer = new Set();
     const seenTokens = new Set();
     for (const t of state?.timerHistory || []) {
       if (!t || typeof t.id !== 'string' || seenTimer.has(t.id)) continue;
+      if (!isCompletedFocusEntry(t)) continue;
       if (t.sessionToken) {
         if (seenTokens.has(t.sessionToken)) continue;
         seenTokens.add(t.sessionToken);
@@ -373,11 +396,12 @@
       const ds = getTimerLocalDate(t);
       if (!ds || ds > todayStr || t.subjectId !== subjectId) continue;
       if (dateSet && !dateSet.has(ds)) continue;
-      if (!isValidDuration(t.durationMinutes)) continue;
+      const secs = getTimerDurationSeconds(t);
+      if (secs <= 0) continue;
       seenTimer.add(t.id);
-      total += Math.round(Number(t.durationMinutes));
+      totalSeconds += secs;
     }
-    return total;
+    return totalSeconds / 60;
   }
 
   function getLastNDaysStats(state, numDays = 7, index = null) {
@@ -878,6 +902,8 @@
     getOverlappingSessionIds,
     isValidDuration,
     getSessionDurationMinutes,
+    getTimerDurationSeconds,
+    isCompletedFocusEntry,
     getTimerLocalDate,
     getTaskCompletedLocalDate,
     buildActivityIndex,
