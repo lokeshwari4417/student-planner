@@ -148,14 +148,16 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Local Data &amp; Backups</h2>
-              <p class="card-subtitle">All data stays private in your browser’s localStorage</p>
+              <p class="card-subtitle">${Storage.isStorageAvailable()
+                ? `Saved in this browser only (~${Math.max(1, Math.round(Storage.getStorageUsageBytes() / 1024))} KB used · schema v${Storage.SCHEMA_VERSION}). Not synced across devices.`
+                : 'Warning: Browser storage is unavailable or blocked. Export a backup immediately.'}</p>
             </div>
           </div>
 
           <div class="setting-row">
             <div>
               <div class="setting-label">Export Backup (JSON)</div>
-              <div class="setting-desc">Download your entire StudyBloom planner safely to your device</div>
+              <div class="setting-desc">Download all subjects, tasks, timetable, goals, exams, and focus logs</div>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="exportDataBtn"><i data-lucide="download"></i>Export</button>
           </div>
@@ -163,7 +165,7 @@
           <div class="setting-row">
             <div>
               <div class="setting-label">Import Backup (JSON)</div>
-              <div class="setting-desc">Restore a validated StudyBloom JSON export file</div>
+              <div class="setting-desc">Safely validate, merge, or replace from a StudyBloom JSON backup</div>
             </div>
             <div>
               <input type="file" id="importFileInput" accept="application/json,.json" hidden />
@@ -179,20 +181,21 @@
             <button type="button" class="btn btn-secondary btn-sm" id="openWelcomeGuideBtn"><i data-lucide="sparkles"></i>Open Guide</button>
           </div>
 
+          ${Storage.countLegacyDemoRecords(state) > 0 ? `
           <div class="setting-row">
             <div>
-              <div class="setting-label">Load Sample Data</div>
-              <div class="setting-desc">Populate StudyBloom with realistic demo subjects, tasks &amp; charts</div>
+              <div class="setting-label">Remove Legacy Sample Data</div>
+              <div class="setting-desc">Detected ${Storage.countLegacyDemoRecords(state)} older sample record(s). Removes only sample entries — keeps everything you added.</div>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="restoreSampleBtn"><i data-lucide="refresh-cw"></i>Load Demo</button>
-          </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="removeLegacyBtn"><i data-lucide="trash-2"></i>Clean Samples</button>
+          </div>` : ''}
 
           <div class="setting-row">
             <div>
-              <div class="setting-label" style="color:var(--danger);">Clear &amp; Reset All Data</div>
-              <div class="setting-desc">Start completely fresh with an empty StudyBloom workspace</div>
+              <div class="setting-label" style="color:var(--danger);">Clear All StudyBloom Data</div>
+              <div class="setting-desc">Removes only StudyBloom storage keys after confirmation. Export a backup first.</div>
             </div>
-            <button type="button" class="btn btn-danger btn-sm" id="resetDataBtn"><i data-lucide="trash-2"></i>Reset</button>
+            <button type="button" class="btn btn-danger btn-sm" id="resetDataBtn"><i data-lucide="trash-2"></i>Clear Data</button>
           </div>
         </article>
 
@@ -304,61 +307,99 @@
       const file = fileInput.files?.[0];
       fileInput.value = '';
       if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        U.showToast('Backup file is too large (max 5 MB).', 'error', 4600);
+        return;
+      }
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
         const check = Storage.validateImportedData(parsed);
         if (!check.valid) {
-          U.showToast(`Invalid backup: ${check.error}`, 'error', 4800);
+          U.showToast(`Invalid backup: ${check.error}`, 'error', 5200);
           return;
         }
-        const ok = await U.confirmDialog({
-          title: 'Import StudyBloom backup?',
-          message: `Replace current data with ${check.data.subjects.length} subjects, ${check.data.tasks.length} tasks, ${check.data.sessions.length} sessions, and ${check.data.exams.length} exams?`,
-          confirmText: 'Import & replace',
-          danger: false
+        const mergePreview = Storage.mergeImportedData(state, check.data);
+        U.openModal({
+          title: 'Import StudyBloom Backup',
+          subtitle: `Backup schema v${parsed.version || 1} validated successfully.`,
+          contentHtml: `
+            <p style="margin-bottom:14px;color:var(--text-secondary);">
+              Found <strong>${check.data.subjects.length}</strong> subjects, <strong>${check.data.tasks.length}</strong> tasks,
+              <strong>${check.data.sessions.length}</strong> timetable sessions, <strong>${check.data.goals.length}</strong> goals,
+              <strong>${check.data.exams.length}</strong> exams, and <strong>${check.data.timerHistory.length}</strong> focus logs.
+            </p>
+            <div class="setting-row" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:12px;">
+              <div>
+                <div class="setting-label">Merge Safely (Recommended)</div>
+                <div class="setting-desc">Adds ${mergePreview.stats.added} new item(s) and skips ${mergePreview.stats.skipped} duplicate(s). Keeps your existing data.</div>
+              </div>
+              <button type="button" class="btn btn-sage btn-sm" id="impMergeBtn">Merge</button>
+            </div>
+            <div class="setting-row" style="border:1px solid rgba(185,68,58,0.28);border-radius:var(--radius-md);padding:14px 16px;">
+              <div>
+                <div class="setting-label" style="color:var(--danger);">Replace Existing Data</div>
+                <div class="setting-desc">Overwrites all current entries with the backup file.</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" id="impReplaceBtn">Replace</button>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="impCancelBtn">Cancel</button>
+            </div>
+          `,
+          onMount(bodyEl, close) {
+            bodyEl.querySelector('#impCancelBtn').addEventListener('click', close);
+            bodyEl.querySelector('#impMergeBtn').addEventListener('click', () => {
+              close();
+              if (app.replaceState(mergePreview.merged)) {
+                U.showToast(`Merged backup! Added ${mergePreview.stats.added}, skipped ${mergePreview.stats.skipped} duplicate(s).`, 'success', 4800);
+              }
+            });
+            bodyEl.querySelector('#impReplaceBtn').addEventListener('click', () => {
+              close();
+              if (app.replaceState(check.data)) {
+                U.showToast('Backup restored (replaced existing data).', 'success');
+              }
+            });
+          }
         });
-        if (!ok) return;
-        app.replaceState(check.data);
-        U.showToast('Backup restored successfully!', 'success');
       } catch (err) {
-        U.showToast('Could not read JSON file. Please check it is a valid StudyBloom export.', 'error', 4600);
+        U.showToast('Could not read JSON file. Please verify it is a valid StudyBloom export.', 'error', 4800);
       }
     });
 
     container.querySelector('#openWelcomeGuideBtn')?.addEventListener('click', () => app.openWelcomeModal());
 
-    container.querySelector('#restoreSampleBtn').addEventListener('click', async () => {
+    container.querySelector('#removeLegacyBtn')?.addEventListener('click', async () => {
+      const n = Storage.countLegacyDemoRecords(state);
       const ok = await U.confirmDialog({
-        title: 'Load sample data?',
-        message: 'This will replace your current planner entries with StudyBloom’s realistic sample dataset.',
-        confirmText: 'Load sample data',
-        danger: false
+        title: `Remove ${n} sample record(s)?`,
+        message: 'Only old built-in sample records will be removed. Any subjects, tasks, sessions, goals, or exams you created stay safe.',
+        confirmText: 'Remove Samples',
+        danger: true
       });
       if (!ok) return;
-      const keepTheme = state.settings.theme;
-      const seeded = Storage.createSeedData();
-      seeded.settings.theme = keepTheme;
-      app.replaceState(seeded);
-      U.showToast('Sample data loaded!', 'success');
+      const count = Storage.removeLegacyDemoRecords(state);
+      if (app.commit()) U.showToast(`Removed ${count} sample record(s).`, 'success');
     });
 
     container.querySelector('#resetDataBtn').addEventListener('click', async () => {
       const ok = await U.confirmDialog({
-        title: 'Reset all StudyBloom data?',
-        message: 'All subjects, schedules, tasks, goals, exams, and focus logs will be permanently cleared. Consider exporting a JSON backup first!',
-        confirmText: 'Yes, reset everything',
+        title: 'Clear all StudyBloom data?',
+        message: 'This permanently deletes your subjects, timetable, tasks, goals, exams, and focus logs stored by StudyBloom in this browser. Unrelated website data is untouched.',
+        confirmText: 'Yes, Clear Data',
         danger: true
       });
       if (!ok) return;
+      Storage.clearStudyBloomKeys();
       const fresh = Storage.createEmptyState({
-        name: state.profile.name,
-        major: state.profile.major,
-        year: state.profile.year,
-        theme: state.settings.theme
+        name: 'Student',
+        theme: state.settings.theme,
+        onboarded: true
       });
-      app.replaceState(fresh);
-      U.showToast('Workspace reset to a clean slate.', 'info');
+      if (app.replaceState(fresh)) {
+        U.showToast('StudyBloom data cleared.', 'info');
+      }
     });
 
     U.refreshIcons(container);

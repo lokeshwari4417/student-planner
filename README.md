@@ -78,13 +78,23 @@ Open this folder in VS Code, right-click `index.html`, and click **Open with Liv
 ### Option 2 — Python HTTP Server
 ```bash
 # Windows
-python -m http.server 8000
+python -m http.server 5500
 
 # macOS / Linux
-python3 -m http.server 8000
+python3 -m http.server 5500
 ```
-- Public site: `http://localhost:8000/`
-- Planner app: `http://localhost:8000/app/`
+- Public site: `http://localhost:5500/`
+- Planner app: `http://localhost:5500/app/`
+
+## Data Persistence & Backup
+
+- **Clean start**: New users start with **zero dummy/sample records** — every statistic, chart, and streak is calculated solely from your own saved entries.
+- **Storage keys**: StudyBloom saves exclusively under `studybloom_data_v1` (schema v2) and `studybloom_timer_state_v1` (active timer recovery) inside your browser's `localStorage`. It never calls `localStorage.clear()`.
+- **Backup & Restore**: Go to **Settings → Export Backup (JSON)** anytime to save a portable copy. When importing, StudyBloom validates the schema and lets you **Merge Safely** (skipping duplicates) or **Replace Existing Data**.
+- **Troubleshooting**:
+  - If styles look stale after an update, press **`Ctrl + Shift + R`** (`Cmd + Shift + R` on macOS).
+  - If data appears missing, confirm you opened the exact same URL & browser profile (e.g. `http://localhost:5500` vs `http://127.0.0.1:5500` use separate browser storage origins).
+  - Private/incognito windows clear `localStorage` when closed.
 
 ## Pre-Launch Configuration (Required Before Going Live)
 

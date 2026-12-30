@@ -31,28 +31,43 @@
     { name: 'Economics', color: '#7F6F91' }
   ];
 
+  const bootLoad = Storage.load();
   const app = {
-    state: Storage.load(),
+    state: bootLoad.state,
+    storageStatus: bootLoad.status,
     currentView: 'dashboard',
 
     persistOnly() {
-      Storage.save(this.state);
+      const res = Storage.save(this.state);
+      if (!res.ok) {
+        U.showToast(res.error || 'Could not save changes locally.', 'error', 5200);
+        return false;
+      }
+      return true;
     },
 
     replaceState(newState) {
       this.state = newState;
-      Storage.save(this.state);
+      const res = Storage.save(this.state);
+      if (!res.ok) {
+        U.showToast(res.error || 'Could not save changes locally.', 'error', 5200);
+      }
       this.applyTheme(this.state.settings.theme);
       this.applySidebarCollapsed(Boolean(this.state.settings.sidebarCollapsed));
       this.updateChrome();
       this.renderCurrentView();
+      return res.ok;
     },
 
     commit(opts = {}) {
-      Storage.save(this.state);
+      const res = Storage.save(this.state);
+      if (!res.ok) {
+        U.showToast(res.error || 'Could not save changes to browser storage.', 'error', 5200);
+      }
       if (opts.checkGoals) this.checkCelebrations();
       this.updateChrome();
       this.renderCurrentView();
+      return res.ok;
     },
 
     checkCelebrations() {
@@ -469,17 +484,16 @@
       const grid = document.getElementById('welcomeSubjectsGrid');
       const goalsGrid = document.getElementById('welcomeGoalsGrid');
       const nameInput = document.getElementById('welcomeNameInput');
-      const sampleChk = document.getElementById('welcomeIncludeSamples');
       const form = document.getElementById('welcomeForm');
       const skipBtn = document.getElementById('welcomeSkipBtn');
       if (!backdrop || !grid || !form) return;
 
-      const selectedSubjs = new Set(['Mathematics', 'Physics', 'Chemistry', 'Computer Science', 'English']);
-      let selectedGoalHrs = 4;
+      const selectedSubjs = new Set();
+      let selectedGoalHrs = Math.max(1, Math.min(5, Math.round((this.state.settings.dailyStudyGoalMinutes || 180) / 60)));
 
-      nameInput.value = this.state.profile.name && this.state.profile.name !== 'Maya Lin' ? this.state.profile.name : '';
+      nameInput.value = this.state.profile.name && this.state.profile.name !== 'Student' ? this.state.profile.name : '';
       grid.innerHTML = STARTER_SUBJECTS.map((s) => `
-        <button type="button" class="choice-chip ${selectedSubjs.has(s.name) ? 'selected' : ''}" data-ws-name="${U.escapeHtml(s.name)}">${U.escapeHtml(s.name)}</button>
+        <button type="button" class="choice-chip" data-ws-name="${U.escapeHtml(s.name)}">${U.escapeHtml(s.name)}</button>
       `).join('');
 
       grid.querySelectorAll('[data-ws-name]').forEach((btn) => {
@@ -514,41 +528,39 @@
         closeWelcome();
       };
 
+      let submitting = false;
       form.onsubmit = (e) => {
         e.preventDefault();
-        const studentName = nameInput.value.trim() || 'Student';
-        const includeSamples = sampleChk.checked;
+        if (submitting) return;
+        submitting = true;
+        const studentName = nameInput.value.trim() || this.state.profile.name || 'Student';
         const chosenNames = Array.from(selectedSubjs);
 
-        if (includeSamples) {
-          const fresh = Storage.createSeedData();
-          fresh.meta.onboarded = true;
-          fresh.profile.name = studentName;
-          fresh.settings.theme = this.state.settings.theme;
-          fresh.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
-          fresh.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
-          // Keep chosen starter subjects plus any extra picked ones
-          const kept = fresh.subjects.filter((s) => chosenNames.includes(s.name));
-          const keptNames = new Set(kept.map((s) => s.name));
-          STARTER_SUBJECTS.forEach((s) => {
-            if (chosenNames.includes(s.name) && !keptNames.has(s.name)) {
-              kept.push({ id: Storage.uid('subj'), name: s.name, color: s.color, teacher: '', targetHours: 20, createdAt: new Date().toISOString() });
-            }
-          });
-          if (kept.length) fresh.subjects = kept;
-          this.replaceState(fresh);
-        } else {
-          const empty = Storage.createEmptyState({ name: studentName, theme: this.state.settings.theme });
-          empty.meta.onboarded = true;
-          empty.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
-          empty.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
-          empty.subjects = STARTER_SUBJECTS
-            .filter((s) => chosenNames.includes(s.name))
-            .map((s) => ({ id: Storage.uid('subj'), name: s.name, color: s.color, teacher: '', targetHours: 20, createdAt: new Date().toISOString() }));
-          this.replaceState(empty);
-        }
+        this.state.meta.onboarded = true;
+        this.state.profile.name = studentName;
+        this.state.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
+        this.state.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
+
+        // Add ONLY subjects the student explicitly selected (never duplicates, zero fake tasks/sessions!)
+        const existingLower = new Set(this.state.subjects.map((s) => s.name.toLowerCase()));
+        STARTER_SUBJECTS.forEach((s) => {
+          if (chosenNames.includes(s.name) && !existingLower.has(s.name.toLowerCase())) {
+            Storage.createRecord(this.state, 'subjects', {
+              name: s.name,
+              color: s.color,
+              teacher: '',
+              description: '',
+              targetHours: 20
+            });
+            existingLower.add(s.name.toLowerCase());
+          }
+        });
+
+        const saved = this.commit();
         closeWelcome();
-        U.showToast(`Welcome, ${studentName}! Your study space is ready.`, 'success');
+        if (saved) {
+          U.showToast(`Welcome, ${studentName}! Add your first task or session anytime.`, 'success');
+        }
       };
 
       backdrop.classList.remove('closing');
@@ -559,9 +571,20 @@
     },
 
     init() {
+      if (this._initialized) return;
+      this._initialized = true;
+
       this.applyTheme(this.state.settings.theme);
       this.applySidebarCollapsed(Boolean(this.state.settings.sidebarCollapsed));
       this.updateChrome();
+
+      if (global.StudyBloomTimer && typeof global.StudyBloomTimer.restore === 'function') {
+        global.StudyBloomTimer.restore(this);
+      }
+
+      if (this.storageStatus?.error) {
+        U.showToast(this.storageStatus.error, 'error', 6500);
+      }
 
       // Sidebar & header nav bindings
       document.querySelectorAll('.sidebar [data-nav], .topbar [data-nav]').forEach((el) => {
@@ -674,9 +697,12 @@
 
   global.StudyBloomApp = app;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => app.init());
-  } else {
-    app.init();
+  if (!global.__studyBloomBooted) {
+    global.__studyBloomBooted = true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => app.init(), { once: true });
+    } else {
+      app.init();
+    }
   }
 })(window);

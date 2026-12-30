@@ -83,37 +83,47 @@
 
           if (!title) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Please type a task name.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Please type a task name.</span>`;
             bodyEl.querySelector('#taskTitle').focus();
             return;
           }
           if (!dueDate || !U.parseLocalDate(dueDate)) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Please pick a valid due date.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Please pick a valid due date.</span>`;
             bodyEl.querySelector('#taskDue').focus();
             return;
           }
+          const isDup = state.tasks.some((t) =>
+            (!existing || t.id !== existing.id) &&
+            t.dueDate === dueDate &&
+            t.title.trim().toLowerCase() === title.toLowerCase()
+          );
+          if (isDup) {
+            errEl.hidden = false;
+            errEl.innerHTML = `<span class="form-error" role="alert">A task with this exact name is already due on ${U.formatReadableDate(dueDate)}.</span>`;
+            return;
+          }
           submitting = true;
+          const submitBtn = bodyEl.querySelector('#taskSubmitBtn');
+          if (submitBtn) submitBtn.disabled = true;
 
           if (isEdit) {
             Object.assign(existing, { title, subjectId, dueDate, priority, notes });
-            U.showToast('Task saved!');
+            close();
+            if (app.commit()) U.showToast('Task saved!');
           } else {
-            state.tasks.unshift({
-              id: uid('task'),
+            global.StudyBloomStorage.createRecord(state, 'tasks', {
               title,
               subjectId,
               dueDate,
               priority,
               completed: false,
               completedAt: null,
-              notes,
-              createdAt: new Date().toISOString()
+              notes
             });
-            U.showToast('Task added!');
+            close();
+            if (app.commit()) U.showToast('Task added!');
           }
-          close();
-          app.commit();
         });
       }
     });
@@ -202,11 +212,15 @@
 
   function applyFilters(tasks) {
     const q = filters.search.trim().toLowerCase();
+    const todayStr = localDateStr();
     const list = tasks.filter((t) => {
       if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
       if (filters.subjectId !== 'all' && t.subjectId !== filters.subjectId) return false;
       if (filters.status === 'pending' && t.completed) return false;
       if (filters.status === 'completed' && !t.completed) return false;
+      if (filters.status === 'today' && t.dueDate !== todayStr) return false;
+      if (filters.status === 'upcoming' && (t.completed || t.dueDate <= todayStr)) return false;
+      if (filters.status === 'overdue' && (t.completed || t.dueDate >= todayStr)) return false;
       if (q && !t.title.toLowerCase().includes(q) && !(t.notes || '').toLowerCase().includes(q)) return false;
       return true;
     });
@@ -299,8 +313,11 @@
           <option value="all">All subjects</option>
           ${state.subjects.map((s) => `<option value="${s.id}" ${filters.subjectId === s.id ? 'selected' : ''}>${U.escapeHtml(s.name)}</option>`).join('')}
         </select>
-        <select class="select" id="taskFilterStatus" style="width:auto;min-width:132px;" aria-label="Filter by status">
-          <option value="all" ${filters.status === 'all' ? 'selected' : ''}>All statuses</option>
+        <select class="select" id="taskFilterStatus" style="width:auto;min-width:146px;" aria-label="Filter by status">
+          <option value="all" ${filters.status === 'all' ? 'selected' : ''}>All tasks</option>
+          <option value="today" ${filters.status === 'today' ? 'selected' : ''}>Today</option>
+          <option value="upcoming" ${filters.status === 'upcoming' ? 'selected' : ''}>Upcoming</option>
+          <option value="overdue" ${filters.status === 'overdue' ? 'selected' : ''}>Overdue</option>
           <option value="pending" ${filters.status === 'pending' ? 'selected' : ''}>Pending</option>
           <option value="completed" ${filters.status === 'completed' ? 'selected' : ''}>Completed</option>
         </select>

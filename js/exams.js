@@ -62,7 +62,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="examCancel">Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Exam' : 'Add Exam'}</button>
+          <button type="submit" class="btn btn-primary" id="examSubmitBtn">${isEdit ? 'Save Changes' : 'Add Exam'}</button>
         </div>
       </form>
     `;
@@ -73,8 +73,10 @@
       contentHtml,
       onMount(bodyEl, close) {
         bodyEl.querySelector('#examCancel').addEventListener('click', close);
+        let submitting = false;
         bodyEl.querySelector('#examForm').addEventListener('submit', (e) => {
           e.preventDefault();
+          if (submitting) return;
           const title = bodyEl.querySelector('#examTitle').value.trim();
           const subjectId = bodyEl.querySelector('#examSubject').value;
           const status = bodyEl.querySelector('#examStatus').value;
@@ -88,16 +90,19 @@
 
           if (!title || !date) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Exam title and date are required.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Exam title and date are required.</span>`;
             return;
           }
+          submitting = true;
+          const submitBtn = bodyEl.querySelector('#examSubmitBtn');
+          if (submitBtn) submitBtn.disabled = true;
 
           if (isEdit) {
             Object.assign(existing, { title, subjectId, status, date, time, totalMarks, venue, topics, notes });
-            U.showToast('Exam details updated!');
+            close();
+            if (app.commit()) U.showToast('Exam details saved!');
           } else {
-            state.exams.push({
-              id: uid('exam'),
+            global.StudyBloomStorage.createRecord(state, 'exams', {
               subjectId,
               title,
               date,
@@ -107,13 +112,11 @@
               venue,
               topics,
               checklist: topics.slice(0, 4).map((tp) => ({ id: uid('ck'), text: `Revise ${tp}`, done: false })),
-              notes,
-              createdAt: new Date().toISOString()
+              notes
             });
-            U.showToast('Exam added to your planner!');
+            close();
+            if (app.commit()) U.showToast('Exam added!');
           }
-          close();
-          app.commit();
         });
       }
     });

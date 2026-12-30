@@ -65,7 +65,7 @@
           ${isEdit ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);" id="sessDeleteBtn"><i data-lucide="trash-2"></i><span>Delete Session</span></button>` : ''}
           <div style="display:flex;gap:10px;">
             <button type="button" class="btn btn-ghost" id="sessCancelBtn">Cancel</button>
-            <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Study Session'}</button>
+            <button type="submit" class="btn btn-primary" id="sessSubmitBtn">${isEdit ? 'Save Changes' : 'Add Study Session'}</button>
           </div>
         </div>
       </form>
@@ -119,8 +119,10 @@
           await deleteSession(app, existing.id);
         });
 
+        let submitting = false;
         form.addEventListener('submit', (e) => {
           e.preventDefault();
+          if (submitting) return;
           const title = bodyEl.querySelector('#sessTitle').value.trim();
           const subjectId = bodyEl.querySelector('#sessSubject').value;
           const date = dateEl.value;
@@ -159,13 +161,18 @@
           }
 
           const hits = checkOverlapLive();
+          submitting = true;
+          const submitBtn = bodyEl.querySelector('#sessSubmitBtn');
+          if (submitBtn) submitBtn.disabled = true;
 
           if (isEdit) {
             Object.assign(existing, { title, subjectId, date, startTime, endTime, durationMinutes, description });
-            U.showToast(hits.length ? 'Session saved (note: overlaps another session).' : 'Study session saved!', hits.length ? 'info' : 'success');
+            close();
+            if (app.commit({ checkGoals: false })) {
+              U.showToast(hits.length ? 'Session saved (note: overlaps another session).' : 'Study session saved!', hits.length ? 'info' : 'success');
+            }
           } else {
-            state.sessions.push({
-              id: uid('sess'),
+            global.StudyBloomStorage.createRecord(state, 'sessions', {
               subjectId,
               title,
               date,
@@ -173,14 +180,13 @@
               endTime,
               durationMinutes,
               completed: false,
-              description,
-              createdAt: new Date().toISOString()
+              description
             });
-            U.showToast(hits.length ? 'Study session added (overlaps another session).' : 'Study session added!', hits.length ? 'info' : 'success');
+            close();
+            if (app.commit({ checkGoals: false })) {
+              U.showToast(hits.length ? 'Study session added (overlaps another session).' : 'Study session added!', hits.length ? 'info' : 'success');
+            }
           }
-
-          close();
-          app.commit({ checkGoals: false });
         });
       }
     });

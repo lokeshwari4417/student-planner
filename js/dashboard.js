@@ -125,6 +125,8 @@
     const nextExam = state.exams
       .filter((e) => (U.daysUntil(e.date) ?? -1) >= 0)
       .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+    const weekTotalMins = U.getLastNDaysStats(state, 7).reduce((a, d) => a + d.minutes, 0);
+    const activeGoalsCount = state.goals.filter((g) => g.currentValue < g.targetValue).length;
 
     const ringRadius = 26;
     const ringCirc = 2 * Math.PI * ringRadius;
@@ -242,7 +244,7 @@
             <span class="stat-icon sage"><i data-lucide="check-circle-2"></i></span>
           </div>
           <div class="stat-value">${doneTasksToday}</div>
-          <div class="stat-foot">${pendingTasksAll.length} pending task${pendingTasksAll.length === 1 ? '' : 's'}</div>
+          <div class="stat-foot">${pendingTasksAll.length} pending · ${state.subjects.length} subject${state.subjects.length === 1 ? '' : 's'} · ${activeGoalsCount} goal${activeGoalsCount === 1 ? '' : 's'}</div>
         </article>
 
         <article class="stat-card accent-butter">
@@ -307,13 +309,21 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Weekly Progress</h2>
-            <p class="card-subtitle">Hours you studied over the last 7 days</p>
+            <p class="card-subtitle">Hours you studied over the last 7 days${weekTotalMins ? ` (${U.formatHoursMinutes(weekTotalMins)} total)` : ''}</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" data-nav="analytics"><i data-lucide="bar-chart-3"></i><span>View My Progress</span></button>
         </div>
-        <div class="chart-card-body">
-          <canvas id="dashboardWeeklyChart" aria-label="Bar chart of weekly study hours"></canvas>
-        </div>
+        ${weekTotalMins > 0
+          ? `<div class="chart-card-body"><canvas id="dashboardWeeklyChart" aria-label="Bar chart of weekly study hours"></canvas></div>`
+          : U.emptyStateHtml({
+              img: 'empty-schedule.svg',
+              title: 'No completed study time this week yet',
+              text: state.subjects.length ? 'Finish a study session or Pomodoro sprint to see your real weekly progress chart.' : 'Add your first subject and study session to start tracking real progress.',
+              ctaLabel: state.subjects.length ? 'Start Focus Timer' : 'Add Your First Subject',
+              ctaId: 'dashEmptyProgressCta',
+              compact: true
+            })
+        }
         <p class="hero-quote" id="dashQuoteLine" style="cursor:pointer;margin:20px auto 0;text-align:center;font-size:1.0625rem;" title="Click for another quote">“${U.escapeHtml(quote.text)}”</p>
       </section>
     `;
@@ -325,6 +335,10 @@
     container.querySelector('#dashScheduleAddBtn')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app, { date: todayStr }));
     container.querySelector('#dashEmptyAddSession')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app, { date: todayStr }));
     container.querySelector('#dashEmptyAddTask')?.addEventListener('click', () => global.StudyBloomTasks.openTaskModal(app, { dueDate: todayStr }));
+    container.querySelector('#dashEmptyProgressCta')?.addEventListener('click', () => {
+      if (state.subjects.length) app.navigate('timer');
+      else global.StudyBloomSubjects.openSubjectModal(app);
+    });
 
     if (nextSession) {
       container.querySelector('#dashNextDoneBtn')?.addEventListener('click', () => global.StudyBloomSchedule.toggleComplete(app, nextSession.id));
@@ -344,7 +358,7 @@
       app.updateSidebarQuote();
     });
 
-    renderWeeklyChart(state);
+    if (weekTotalMins > 0) renderWeeklyChart(state);
     U.refreshIcons(container);
   }
 

@@ -56,7 +56,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="goalCancel">Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Goal' : 'Create Goal'}</button>
+          <button type="submit" class="btn btn-primary" id="goalSubmitBtn">${isEdit ? 'Save Changes' : 'Add Goal'}</button>
         </div>
       </form>
     `;
@@ -67,8 +67,10 @@
       contentHtml,
       onMount(bodyEl, close) {
         bodyEl.querySelector('#goalCancel').addEventListener('click', close);
+        let submitting = false;
         bodyEl.querySelector('#goalForm').addEventListener('submit', (e) => {
           e.preventDefault();
+          if (submitting) return;
           const title = bodyEl.querySelector('#goalTitle').value.trim();
           const category = bodyEl.querySelector('#goalCategory').value;
           const subjectId = bodyEl.querySelector('#goalSubject').value;
@@ -86,25 +88,29 @@
           }
           if (!targetValue || targetValue < 1) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Target amount must be at least 1.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Target amount must be at least 1.</span>`;
             return;
           }
+          submitting = true;
+          const submitBtn = bodyEl.querySelector('#goalSubmitBtn');
+          if (submitBtn) submitBtn.disabled = true;
 
           if (isEdit) {
             const wasComplete = existing.currentValue >= existing.targetValue;
             Object.assign(existing, { title, category, subjectId, currentValue, targetValue, unit, targetDate, notes });
-            if (!wasComplete && currentValue >= targetValue) {
-              U.fireConfetti(120);
-              U.playChime(state.settings.soundEnabled);
-              U.showToast(`Goal achieved: ${title}!`, 'success', 4200);
-              if (!state.meta.celebratedGoalIds.includes(existing.id)) state.meta.celebratedGoalIds.push(existing.id);
-            } else {
-              U.showToast('Goal updated!');
+            close();
+            if (app.commit({ checkGoals: true })) {
+              if (!wasComplete && currentValue >= targetValue) {
+                U.fireConfetti(120);
+                U.playChime(state.settings.soundEnabled);
+                U.showToast(`Goal achieved: ${title}!`, 'success', 4200);
+                if (!state.meta.celebratedGoalIds.includes(existing.id)) state.meta.celebratedGoalIds.push(existing.id);
+              } else {
+                U.showToast('Goal saved!');
+              }
             }
           } else {
-            const newId = uid('goal');
-            state.goals.unshift({
-              id: newId,
+            const created = global.StudyBloomStorage.createRecord(state, 'goals', {
               title,
               category,
               subjectId,
@@ -112,18 +118,18 @@
               targetValue,
               unit,
               targetDate,
-              notes,
-              createdAt: new Date().toISOString()
+              notes
             });
-            if (currentValue >= targetValue) {
-              U.fireConfetti(120);
-              U.playChime(state.settings.soundEnabled);
-              state.meta.celebratedGoalIds.push(newId);
+            close();
+            if (app.commit({ checkGoals: true })) {
+              if (currentValue >= targetValue) {
+                U.fireConfetti(120);
+                U.playChime(state.settings.soundEnabled);
+                state.meta.celebratedGoalIds.push(created.id);
+              }
+              U.showToast('Goal added!');
             }
-            U.showToast('New academic goal added!');
           }
-          close();
-          app.commit({ checkGoals: true });
         });
       }
     });

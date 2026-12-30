@@ -262,6 +262,22 @@
     const weeklyProd = U.calculateWeeklyProductivity(state);
     const streak = U.calculateStreak(state);
     const tasksDone = state.tasks.filter((t) => t.completed).length;
+    const totalStudyAll = state.sessions.filter((s) => s.completed).reduce((a, s) => a + (Number(s.durationMinutes) || 0), 0)
+      + state.timerHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
+
+    if (totalStudyAll === 0 && state.tasks.length === 0 && state.sessions.length === 0) {
+      destroyCharts();
+      container.innerHTML = `<div class="card">${U.emptyStateHtml({
+        img: 'empty-goals.svg',
+        title: 'No study data yet',
+        text: 'Complete your first study session, task, or Pomodoro focus sprint to unlock real charts, streaks, and subject breakdowns.',
+        ctaLabel: 'Add Study Session',
+        ctaId: 'anEmptyAddSession'
+      })}</div>`;
+      container.querySelector('#anEmptyAddSession')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app));
+      U.refreshIcons(container);
+      return;
+    }
 
     container.innerHTML = `
       <div class="section-toolbar">

@@ -32,6 +32,11 @@
           </div>
 
           <div class="form-field full">
+            <label class="form-label" for="subjDesc">Description <span class="muted" style="font-weight:500;">(optional)</span></label>
+            <input class="input" id="subjDesc" type="text" maxlength="240" placeholder="e.g., Core semester course or exam syllabus notes" value="${U.escapeHtml(existing?.description || '')}" />
+          </div>
+
+          <div class="form-field full">
             <label class="form-label">Subject Color</label>
             <div class="swatch-grid" id="subjSwatches">
               ${U.SUBJECT_SWATCHES.map((hex) => `
@@ -44,7 +49,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="subjCancel">Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Subject' : 'Add Subject'}</button>
+          <button type="submit" class="btn btn-primary" id="subjSubmitBtn">${isEdit ? 'Save Changes' : 'Add Subject'}</button>
         </div>
       </form>
     `;
@@ -64,71 +69,81 @@
 
         bodyEl.querySelector('#subjCancel').addEventListener('click', close);
 
+        let submitting = false;
         bodyEl.querySelector('#subjectForm').addEventListener('submit', (e) => {
           e.preventDefault();
+          if (submitting) return;
           const name = bodyEl.querySelector('#subjName').value.trim();
           const teacher = bodyEl.querySelector('#subjTeacher').value.trim();
+          const description = bodyEl.querySelector('#subjDesc').value.trim();
           const targetHours = Number(bodyEl.querySelector('#subjTarget').value);
           const errEl = bodyEl.querySelector('#subjErr');
 
           if (!name) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Please enter a subject name.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Please enter a subject name.</span>`;
             return;
           }
           const dupSubj = state.subjects.some((s) => (!existing || s.id !== existing.id) && s.name.trim().toLowerCase() === name.toLowerCase());
           if (dupSubj) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">You already have a subject named “${U.escapeHtml(name)}”.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">You already have a subject named “${U.escapeHtml(name)}”.</span>`;
             return;
           }
           if (!targetHours || targetHours < 1) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Goal hours must be at least 1 hour.</span>`;
+            errEl.innerHTML = `<span class="form-error" role="alert">Goal hours must be at least 1 hour.</span>`;
             return;
           }
+          submitting = true;
+          const submitBtn = bodyEl.querySelector('#subjSubmitBtn');
+          if (submitBtn) submitBtn.disabled = true;
 
           if (isEdit) {
-            Object.assign(existing, { name, teacher, targetHours, color: selectedColor });
-            U.showToast(`Updated ${name}!`);
+            Object.assign(existing, { name, teacher, description, targetHours, color: selectedColor });
+            close();
+            if (app.commit()) U.showToast(`Saved ${name}!`);
           } else {
-            state.subjects.push({
-              id: uid('subj'),
+            global.StudyBloomStorage.createRecord(state, 'subjects', {
               name,
               teacher,
+              description,
               targetHours,
-              color: selectedColor,
-              createdAt: new Date().toISOString()
+              color: selectedColor
             });
-            U.showToast(`Added ${name} to your subjects!`);
+            close();
+            if (app.commit()) U.showToast(`Added ${name} to My Subjects!`);
           }
-          close();
-          app.commit();
         });
       }
     });
   }
 
   async function deleteSubject(app, id) {
-    const idx = app.state.subjects.findIndex((s) => s.id === id);
-    if (idx === -1) return;
-    const subj = app.state.subjects[idx];
+    const Storage = global.StudyBloomStorage;
+    const subj = Storage.findById(app.state, 'subjects', id);
+    if (!subj) return;
     const ok = await U.confirmDialog({
       title: `Delete “${subj.name}”?`,
-      message: 'Your saved tasks, exams, and study hours will stay safe.',
+      message: 'Your saved tasks, timetable sessions, exams, and study hours will stay safe (unlinked from this subject).',
       confirmText: 'Delete Subject'
     });
     if (!ok) return;
-    const backup = { ...subj };
-    app.state.subjects.splice(idx, 1);
-    U.showToast(`Deleted ${subj.name}.`, 'info', 5800, {
-      label: 'Undo',
-      onAction: () => {
-        app.state.subjects.splice(Math.min(idx, app.state.subjects.length), 0, backup);
-        app.commit();
-      }
-    });
-    app.commit();
+    const res = Storage.deleteRecord(app.state, 'subjects', id);
+    if (!res) return;
+    if (app.commit()) {
+      U.showToast(`Deleted ${subj.name}.`, 'info', 5800, {
+        label: 'Undo',
+        onAction: () => {
+          app.state.subjects.splice(Math.min(res.index, app.state.subjects.length), 0, res.removed);
+          res.affected.forEach(({ col, id: itemId }) => {
+            const linked = Storage.findById(app.state, col, itemId);
+            if (linked) linked.subjectId = res.removed.id;
+          });
+          app.commit();
+        }
+      });
+    }
   }
 
   function render(container, app) {
@@ -160,6 +175,7 @@
                   <button type="button" class="icon-btn sm danger" data-subj-delete="${s.id}" aria-label="Delete ${U.escapeHtml(s.name)}"><i data-lucide="trash-2"></i></button>
                 </div>
               </div>
+              ${s.description ? `<p class="muted" style="font-size:0.92rem;line-height:1.45;">${U.escapeHtml(s.description)}</p>` : ''}
 
               <div class="subject-metrics">
                 <div class="subject-hours-big">${doneHrs.toFixed(1)}h <span>/ ${s.targetHours}h target</span></div>

@@ -1,11 +1,13 @@
 /* ==========================================================================
-   StudyBloom — Pomodoro Study Timer View (Persistent Across View Switches)
+   StudyBloom — Reliable Wall-Clock Pomodoro Timer (Persists Across Refresh)
+   Zero drift · Paused time excluded · Duplicate-save lock · Tab-safe
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  const { localDateStr, uid } = global.StudyBloomStorage;
+  const Storage = global.StudyBloomStorage;
+  const { localDateStr } = Storage;
   const U = global.StudyBloomUtils;
 
   const RING_RADIUS = 138;
@@ -20,15 +22,17 @@
     subjectId: '',
     msgIndex: 0,
     appRef: null,
-    endTimestamp: null
+    endTimestamp: null,
+    completing: false,
+    lastCompletedSessionToken: null
   };
 
   function getModeMinutes(state, mode) {
-    const t = state.settings.timer || {};
-    if (mode === 'short') return Number(t.shortBreakMinutes) || 5;
-    if (mode === 'long') return Number(t.longBreakMinutes) || 15;
+    const t = state?.settings?.timer || {};
+    if (mode === 'short') return Math.max(1, Number(t.shortBreakMinutes) || 5);
+    if (mode === 'long') return Math.max(1, Number(t.longBreakMinutes) || 15);
     if (mode === 'custom') return Math.max(1, Math.round(timer.durationSec / 60));
-    return Number(t.focusMinutes) || 25;
+    return Math.max(1, Number(t.focusMinutes) || 25);
   }
 
   function formatClock(sec) {
@@ -38,14 +42,25 @@
     return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   }
 
+  function saveSnapshot() {
+    Storage.saveTimerState({
+      mode: timer.mode,
+      durationSec: timer.durationSec,
+      remainingSec: timer.running && timer.endTimestamp
+        ? Math.max(0, (timer.endTimestamp - Date.now()) / 1000)
+        : timer.remainingSec,
+      running: timer.running,
+      endTimestamp: timer.endTimestamp,
+      subjectId: timer.subjectId || ''
+    });
+  }
+
   function updateDocumentTitleAndDot() {
     const dot = document.getElementById('navTimerDot');
     if (dot) dot.hidden = !timer.running;
-    if (timer.running) {
-      document.title = `${formatClock(timer.remainingSec)} · StudyBloom`;
-    } else {
-      document.title = 'StudyBloom App — Student Study Workspace';
-    }
+    document.title = timer.running
+      ? `${formatClock(timer.remainingSec)} · StudyBloom`
+      : 'StudyBloom App — Student Study Workspace';
   }
 
   function updateRingDOM() {
@@ -56,7 +71,7 @@
     if (stageEl) stageEl.classList.toggle('is-running', timer.running);
     if (clockEl) clockEl.textContent = formatClock(timer.remainingSec);
     if (fgEl) {
-      const progress = 1 - (timer.remainingSec / Math.max(1, timer.durationSec));
+      const progress = Math.min(1, Math.max(0, 1 - (timer.remainingSec / Math.max(1, timer.durationSec))));
       fgEl.style.strokeDashoffset = String(RING_CIRC * (1 - progress));
       fgEl.setAttribute('stroke', timer.mode === 'short' || timer.mode === 'long' ? '#4F6E42' : '#C97961');
     }
@@ -69,11 +84,15 @@
     updateDocumentTitleAndDot();
   }
 
-  function stopInterval() {
+  function clearTicker() {
     if (timer.intervalId) {
       clearInterval(timer.intervalId);
       timer.intervalId = null;
     }
+  }
+
+  function stopInterval() {
+    clearTicker();
     timer.running = false;
     timer.endTimestamp = null;
   }
@@ -88,46 +107,65 @@
     }
   }
 
-  function completeSession(logMinutes = null) {
+  function completeSession(overrideMinutes = null, completionDate = null) {
+    if (timer.completing) return;
+    const token = timer.endTimestamp ? `end_${timer.endTimestamp}` : `manual_${Math.floor(Date.now() / 1000)}`;
+    if (timer.lastCompletedSessionToken === token) return;
+
+    timer.completing = true;
+    timer.lastCompletedSessionToken = token;
+
     const app = timer.appRef;
+    const finishedMode = timer.mode;
+    const finishedDurationSec = timer.durationSec;
+    const finishedSubjectId = timer.subjectId || '';
+
     stopInterval();
-    if (!app) return;
+    Storage.clearTimerState();
+
+    if (!app) {
+      timer.completing = false;
+      return;
+    }
 
     U.playChime(app.state.settings.soundEnabled);
 
-    if (timer.mode === 'focus' || timer.mode === 'custom') {
-      const mins = logMinutes !== null ? logMinutes : Math.max(1, Math.round(timer.durationSec / 60));
-      const subj = U.getSubject(app.state, timer.subjectId);
-      app.state.timerHistory.unshift({
-        id: uid('tmr'),
-        subjectId: timer.subjectId || '',
+    if (finishedMode === 'focus' || finishedMode === 'custom') {
+      const mins = overrideMinutes !== null
+        ? Math.max(1, Math.round(overrideMinutes))
+        : Math.max(1, Math.round(finishedDurationSec / 60));
+      const validSubj = U.getSubject(app.state, finishedSubjectId);
+      const dateStr = completionDate || localDateStr();
+
+      Storage.createRecord(app.state, 'timerHistory', {
+        subjectId: validSubj ? validSubj.id : '',
         mode: 'focus',
         durationMinutes: mins,
         completedAt: new Date().toISOString(),
-        date: localDateStr(),
-        note: subj ? `Focus sprint · ${subj.name}` : 'Deep focus sprint'
+        date: dateStr,
+        note: validSubj ? `Focus sprint · ${validSubj.name}` : 'Deep focus sprint'
       });
+
       U.fireConfetti(75);
       U.showToast(`Focus sprint complete! +${mins} min recorded.`, 'success', 4200);
-      notifyBrowser('StudyBloom — Focus complete!', `Wonderful focus! Logged ${mins} minutes${subj ? ` for ${subj.name}` : ''}.`);
-      // Advance motivational message
+      notifyBrowser('StudyBloom — Focus complete!', `Logged ${mins} minutes${validSubj ? ` for ${validSubj.name}` : ''}.`);
       timer.msgIndex = (timer.msgIndex + 1) % U.TIMER_MESSAGES.length;
       timer.remainingSec = timer.durationSec;
       app.commit({ checkGoals: true });
     } else {
-      U.showToast('Break finished! Ready for your next gentle focus sprint?', 'info', 4000);
+      U.showToast('Break finished! Ready for your next focus sprint?', 'info', 4000);
       notifyBrowser('StudyBloom — Break finished', 'Time to gently return to your study desk.');
       timer.remainingSec = timer.durationSec;
       updateRingDOM();
     }
+
+    timer.completing = false;
   }
 
-  function startTimer(app) {
-    timer.appRef = app;
-    if (timer.running) return;
-    timer.running = true;
-    timer.endTimestamp = Date.now() + timer.remainingSec * 1000;
+  function startTicker() {
+    clearTicker();
     timer.intervalId = setInterval(() => {
+      if (!timer.running || !timer.endTimestamp) return;
       const left = Math.max(0, (timer.endTimestamp - Date.now()) / 1000);
       timer.remainingSec = left;
       updateRingDOM();
@@ -135,14 +173,26 @@
         completeSession();
       }
     }, 250);
+  }
+
+  function startTimer(app) {
+    timer.appRef = app;
+    if (timer.running) return;
+    if (timer.remainingSec <= 0) timer.remainingSec = timer.durationSec;
+    timer.running = true;
+    timer.endTimestamp = Date.now() + timer.remainingSec * 1000;
+    timer.lastCompletedSessionToken = null;
+    saveSnapshot();
+    startTicker();
     updateRingDOM();
   }
 
   function pauseTimer() {
     if (!timer.running) return;
-    const left = Math.max(0, (timer.endTimestamp - Date.now()) / 1000);
+    const left = timer.endTimestamp ? Math.max(0, (timer.endTimestamp - Date.now()) / 1000) : timer.remainingSec;
     stopInterval();
     timer.remainingSec = left;
+    saveSnapshot();
     updateRingDOM();
   }
 
@@ -151,15 +201,19 @@
     const mins = getModeMinutes(state, timer.mode);
     timer.durationSec = mins * 60;
     timer.remainingSec = timer.durationSec;
+    Storage.clearTimerState();
     updateRingDOM();
   }
 
   function setMode(app, mode, customMins = null) {
     stopInterval();
     timer.mode = mode;
-    const mins = mode === 'custom' && customMins ? Math.min(180, Math.max(1, customMins)) : getModeMinutes(app.state, mode);
+    const mins = mode === 'custom' && customMins
+      ? Math.min(180, Math.max(1, Math.round(customMins)))
+      : getModeMinutes(app.state, mode);
     timer.durationSec = mins * 60;
     timer.remainingSec = timer.durationSec;
+    Storage.clearTimerState();
     render(document.getElementById('view-timer'), app);
   }
 
@@ -168,35 +222,71 @@
     else startTimer(app);
   }
 
-  // Keep timer accurate immediately when student returns from another browser tab
+  // Safely restore running or paused timer state after browser refresh
+  function restore(app) {
+    timer.appRef = app;
+    const saved = Storage.loadTimerState();
+    if (!saved) {
+      const defMins = getModeMinutes(app.state, 'focus');
+      timer.durationSec = defMins * 60;
+      timer.remainingSec = defMins * 60;
+      return;
+    }
+
+    timer.mode = ['focus', 'short', 'long', 'custom'].includes(saved.mode) ? saved.mode : 'focus';
+    timer.durationSec = Math.max(60, Number(saved.durationSec) || getModeMinutes(app.state, timer.mode) * 60);
+    timer.subjectId = saved.subjectId && U.getSubject(app.state, saved.subjectId) ? saved.subjectId : '';
+
+    if (saved.running && Number(saved.endTimestamp) > 0) {
+      const left = (Number(saved.endTimestamp) - Date.now()) / 1000;
+      if (left <= 0) {
+        // Timer finished while page was closed — record once using the original finish date!
+        timer.endTimestamp = Number(saved.endTimestamp);
+        const finishDate = localDateStr(new Date(Number(saved.endTimestamp)));
+        completeSession(null, finishDate);
+      } else {
+        timer.running = true;
+        timer.endTimestamp = Number(saved.endTimestamp);
+        timer.remainingSec = left;
+        startTicker();
+      }
+    } else {
+      timer.running = false;
+      timer.endTimestamp = null;
+      timer.remainingSec = Math.min(timer.durationSec, Math.max(0, Number(saved.remainingSec) || timer.durationSec));
+    }
+    updateDocumentTitleAndDot();
+  }
+
+  // Resync immediately when returning from another tab
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && timer.running && timer.endTimestamp) {
         const left = Math.max(0, (timer.endTimestamp - Date.now()) / 1000);
         timer.remainingSec = left;
-        if (left <= 0) {
-          completeSession();
-        } else {
-          updateRingDOM();
-        }
+        if (left <= 0) completeSession();
+        else updateRingDOM();
       }
     });
   }
 
   function render(container, app) {
+    if (!container) return;
     timer.appRef = app;
     const state = app.state;
-    if (!timer.subjectId && state.subjects.length) {
-      timer.subjectId = state.subjects[0].id;
+    if (timer.subjectId && !U.getSubject(state, timer.subjectId)) {
+      timer.subjectId = '';
     }
 
     const todayStr = localDateStr();
     const todayHistory = state.timerHistory.filter((t) => t.date === todayStr);
     const todayFocusMins = todayHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
     const totalFocusMins = state.timerHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
-    const recentLogs = state.timerHistory.slice(0, 7);
+    const recentLogs = [...state.timerHistory]
+      .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))
+      .slice(0, 7);
 
-    const progress = 1 - (timer.remainingSec / Math.max(1, timer.durationSec));
+    const progress = Math.min(1, Math.max(0, 1 - (timer.remainingSec / Math.max(1, timer.durationSec))));
     const dashOffset = RING_CIRC * (1 - progress);
     const modeLabel = timer.mode === 'short' ? 'Short Break'
       : timer.mode === 'long' ? 'Long Break'
@@ -213,7 +303,7 @@
           </div>
 
           <div class="timer-ring-wrap circular-ring">
-            <svg width="316" height="316" viewBox="0 0 316 316">
+            <svg width="316" height="316" viewBox="0 0 316 316" aria-hidden="true">
               <circle class="ring-bg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"></circle>
               <circle id="timerRingFg" class="ring-fg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"
                 stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#4F6E42' : '#C97961'}"
@@ -221,7 +311,7 @@
                 stroke-dashoffset="${dashOffset.toFixed(2)}"></circle>
             </svg>
             <div class="ring-center">
-              <div class="timer-display" id="timerDisplay">${formatClock(timer.remainingSec)}</div>
+              <div class="timer-display" id="timerDisplay" aria-live="off">${formatClock(timer.remainingSec)}</div>
               <div class="timer-mode-label">${modeLabel}</div>
             </div>
           </div>
@@ -247,29 +337,29 @@
           </div>
 
           <div class="custom-duration-row">
-            <span>Custom (min):</span>
-            <input type="number" class="input" id="timerCustomMin" min="1" max="180" value="${Math.round(timer.durationSec / 60)}" style="width:76px;padding:6px 10px;text-align:center;" />
+            <label for="timerCustomMin">Custom (min):</label>
+            <input type="number" class="input" id="timerCustomMin" min="1" max="180" value="${Math.round(timer.durationSec / 60)}" style="width:82px;padding:7px 10px;text-align:center;" />
             <button type="button" class="btn btn-secondary btn-sm" id="timerApplyCustomBtn">Apply</button>
-            ${(timer.mode === 'focus' || timer.mode === 'custom') && timer.remainingSec < timer.durationSec - 30
-              ? `<button type="button" class="btn btn-ghost btn-sm" id="timerLogEarlyBtn"><i data-lucide="check"></i>Log elapsed</button>`
+            ${(timer.mode === 'focus' || timer.mode === 'custom') && timer.remainingSec < timer.durationSec - 60
+              ? `<button type="button" class="btn btn-ghost btn-sm" id="timerLogEarlyBtn"><i data-lucide="check"></i>Save elapsed</button>`
               : ''}
           </div>
 
           <p class="timer-message" style="margin-top:20px;">“${U.escapeHtml(U.TIMER_MESSAGES[timer.msgIndex])}”</p>
-          <p class="muted" style="font-size:0.9rem;margin-top:12px;">Tip: Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer.</p>
+          <p class="muted" style="font-size:0.9rem;margin-top:12px;">Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer. Active timers survive page refresh.</p>
         </section>
 
-        <div style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;flex-direction:column;gap:22px;">
           <section class="card">
             <h2 class="card-title" style="margin-bottom:14px;">Focus Summary</h2>
             <div class="goal-ring-stats" style="border-top:none;padding-top:0;">
               <div class="mini-metric">
                 <strong>${U.formatHoursMinutes(todayFocusMins)}</strong>
-                <span>Focused today (${todayHistory.length} sprints)</span>
+                <span>Today (${todayHistory.length} sprint${todayHistory.length === 1 ? '' : 's'})</span>
               </div>
               <div class="mini-metric">
                 <strong>${U.formatHoursMinutes(totalFocusMins)}</strong>
-                <span>All-time (${state.timerHistory.length} sprints)</span>
+                <span>All time (${state.timerHistory.length})</span>
               </div>
             </div>
           </section>
@@ -278,7 +368,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Recent Focus Sessions</h2>
-                <p class="card-subtitle">Automatically synced to Subjects &amp; Analytics</p>
+                <p class="card-subtitle">Saved automatically to your browser</p>
               </div>
             </div>
             ${recentLogs.length
@@ -286,7 +376,7 @@
                   const subj = U.getSubject(state, h.subjectId);
                   return `
                     <div class="session-row" style="padding:13px 15px;">
-                      <span class="subj-dot" style="background:${subj?.color || '#D98770'};"></span>
+                      <span class="subj-dot" style="background:${subj?.color || '#C97961'};"></span>
                       <div class="item-body">
                         <div class="item-title" style="font-size:1rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
                         <div class="item-meta">${U.formatReadableDate(h.date)} · ${h.durationMinutes} min sprint</div>
@@ -295,7 +385,7 @@
                     </div>
                   `;
                 }).join('')}</div>`
-              : `<p class="muted" style="font-size:0.95rem;">Complete your first focus sprint to see your calm momentum log here.</p>`
+              : `<p class="muted" style="font-size:0.95rem;">No focus sprints recorded yet. Complete your first session to see it logged here.</p>`
             }
           </section>
         </div>
@@ -307,6 +397,7 @@
     });
     container.querySelector('#timerSubjectSel')?.addEventListener('change', (e) => {
       timer.subjectId = e.target.value;
+      saveSnapshot();
     });
     container.querySelector('#timerPlayPauseBtn')?.addEventListener('click', () => togglePlayPause(app));
     container.querySelector('#timerResetBtn')?.addEventListener('click', () => resetTimer(state));
@@ -324,7 +415,7 @@
         return;
       }
       setMode(app, 'custom', val);
-      U.showToast(`Custom timer set to ${val} minutes.`, 'info');
+      U.showToast(`Custom timer set to ${Math.round(val)} minutes.`, 'info');
     });
     container.querySelector('#timerLogEarlyBtn')?.addEventListener('click', () => {
       const elapsedMins = Math.max(1, Math.round((timer.durationSec - timer.remainingSec) / 60));
@@ -335,5 +426,5 @@
     U.refreshIcons(container);
   }
 
-  global.StudyBloomTimer = { render, togglePlayPause, isRunning: () => timer.running };
+  global.StudyBloomTimer = { render, togglePlayPause, restore, isRunning: () => timer.running };
 })(window);
