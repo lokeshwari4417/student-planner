@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#FFF2E6"/>
-  <path d="M32 14C27 21 25 28 32 38C39 28 37 21 32 14Z" fill="#C96F52"/>
-  <path d="M18 24C19 32 23 37 32 39C29 30 25 26 18 24Z" fill="#F28C78"/>
-  <path d="M46 24C45 32 41 37 32 39C35 30 39 26 46 24Z" fill="#F28C78"/>
-  <path d="M14 37C19 42 25 43 32 40C26 35 20 34 14 37Z" fill="#FFD6C2"/>
-  <path d="M50 37C45 42 39 43 32 40C38 35 44 34 50 37Z" fill="#FFD6C2"/>
-  <path d="M32 40V51" stroke="#735447" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M32 48C26 47 22 44 20 41C25 41 29 43 32 48Z" fill="#B7C9A8"/>
-  <path d="M32 48C38 47 42 44 44 41C39 41 35 43 32 48Z" fill="#B7C9A8"/>
-  <circle cx="32" cy="27" r="3.2" fill="#F6D98B"/>
+  <rect width="64" height="64" rx="18" fill="#F8EEE5"/>
+  <path d="M32 14C27 21 25 28 32 38C39 28 37 21 32 14Z" fill="#C97961"/>
+  <path d="M18 24C19 32 23 37 32 39C29 30 25 26 18 24Z" fill="#E7B49C"/>
+  <path d="M46 24C45 32 41 37 32 39C35 30 39 26 46 24Z" fill="#E7B49C"/>
+  <path d="M14 37C19 42 25 43 32 40C26 35 20 34 14 37Z" fill="#F3DDA6"/>
+  <path d="M50 37C45 42 39 43 32 40C38 35 44 34 50 37Z" fill="#F3DDA6"/>
+  <path d="M32 40V51" stroke="#4C3932" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 48C26 47 22 44 20 41C25 41 29 43 32 48Z" fill="#B8C9AD"/>
+  <path d="M32 48C38 47 42 44 44 41C39 41 35 43 32 48Z" fill="#B8C9AD"/>
+  <circle cx="32" cy="27" r="3.1" fill="#F3DDA6"/>
 </svg>

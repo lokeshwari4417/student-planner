@@ -92,14 +92,14 @@
           datasets: [{
             label: 'Study Hours',
             data: stats.map((d) => d.hours),
-            backgroundColor: period === 'weekly' ? '#D98770' : 'rgba(217,135,112,0.20)',
-            borderColor: '#D98770',
+            backgroundColor: period === 'weekly' ? '#C97961' : 'rgba(201,121,97,0.18)',
+            borderColor: '#C97961',
             borderWidth: period === 'weekly' ? 0 : 3,
             borderRadius: period === 'weekly' ? 12 : 0,
             fill: period === 'monthly',
             tension: 0.36,
             pointRadius: period === 'monthly' ? 4 : 0,
-            pointBackgroundColor: '#D98770',
+            pointBackgroundColor: '#C97961',
             maxBarThickness: 48
           }]
         },
@@ -194,13 +194,13 @@
             {
               label: 'Scheduled',
               data: compStats.map((d) => d.scheduledHours),
-              backgroundColor: isDark ? 'rgba(245,223,165,0.48)' : '#F5DFA5',
+              backgroundColor: isDark ? 'rgba(243,221,166,0.48)' : '#F3DDA6',
               borderRadius: 9
             },
             {
               label: 'Actual Studied',
               data: compStats.map((d) => d.hours),
-              backgroundColor: '#5F7A53',
+              backgroundColor: '#4F6E42',
               borderRadius: 9
             }
           ]
@@ -233,8 +233,8 @@
         data: {
           labels: ['High Priority', 'Medium Priority', 'Low Priority'],
           datasets: [
-            { label: 'Completed', data: doneCounts, backgroundColor: '#BACBB1', borderRadius: 9 },
-            { label: 'Pending', data: openCounts, backgroundColor: '#D98770', borderRadius: 9 }
+            { label: 'Completed', data: doneCounts, backgroundColor: '#B8C9AD', borderRadius: 9 },
+            { label: 'Pending', data: openCounts, backgroundColor: '#C97961', borderRadius: 9 }
           ]
         },
         options: {

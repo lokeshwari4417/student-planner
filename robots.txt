@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# Note: /app uses <meta name="robots" content="noindex, follow"> and is excluded from sitemap.xml.
+# Replace https://example.com with your real production domain using:
+#   node scripts/set-site-url.js https://your-real-domain.com
+Sitemap: https://example.com/sitemap.xml

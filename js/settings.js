@@ -195,6 +195,23 @@
             <button type="button" class="btn btn-danger btn-sm" id="resetDataBtn"><i data-lucide="trash-2"></i>Reset</button>
           </div>
         </article>
+
+        <!-- Privacy Notice & Public Pages -->
+        <article class="card" style="grid-column:1 / -1;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title">Privacy &amp; StudyBloom Website</h2>
+              <p class="card-subtitle">All planner data stays locally in this browser only — it is not uploaded or synced to any cloud server.</p>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
+            <a class="btn btn-secondary btn-sm" href="/">StudyBloom Home</a>
+            <a class="btn btn-secondary btn-sm" href="/study-tips">Study Tips</a>
+            <a class="btn btn-secondary btn-sm" href="/about">About</a>
+            <a class="btn btn-secondary btn-sm" href="/privacy-policy">Privacy Policy</a>
+            <a class="btn btn-secondary btn-sm" href="/terms">Terms of Use</a>
+          </div>
+        </article>
       </div>
     `;
 

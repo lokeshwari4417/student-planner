@@ -32,24 +32,24 @@
   ];
 
   const SUBJECT_SWATCHES = [
-    '#D98770', // Warm Terracotta Coral
-    '#C96F52', // Deep Clay
-    '#5F7A53', // Deep Sage Leaf
-    '#D4A03E', // Warm Butter Gold
-    '#795548', // Warm Brown
-    '#EAB69D', // Soft Peach Clay
-    '#5E8B8A', // Eucalyptus Teal
-    '#B66E7C', // Dusty Rose
-    '#8B7B9E', // Soft Lavender Taupe
-    '#839673'  // Olive Sage
+    '#C97961', // Signature Terracotta
+    '#B4654E', // Deep Clay
+    '#4F6E42', // Deep Sage Leaf
+    '#C49234', // Warm Butter Gold
+    '#4C3932', // Espresso Brown
+    '#E7B49C', // Soft Peach Clay
+    '#597A79', // Eucalyptus Slate
+    '#A96472', // Dusty Rose
+    '#7F6F91', // Muted Lavender Taupe
+    '#7B8E6C'  // Olive Sage
   ];
 
   const AVATAR_PRESETS = [
-    { id: 'default', label: 'Botanical Portrait', type: 'image', src: './assets/images/avatar-default.svg' },
-    { id: 'initials-peach', label: 'Peach Monogram', type: 'initials', bg: '#EAB69D', fg: '#382E2A' },
-    { id: 'initials-sage', label: 'Sage Monogram', type: 'initials', bg: '#BACBB1', fg: '#382E2A' },
-    { id: 'initials-butter', label: 'Butter Monogram', type: 'initials', bg: '#F5DFA5', fg: '#5B4016' },
-    { id: 'initials-coral', label: 'Coral Monogram', type: 'initials', bg: '#D98770', fg: '#FFFCF8' }
+    { id: 'default', label: 'Botanical Portrait', type: 'image', src: '../assets/images/avatar-default.svg' },
+    { id: 'initials-peach', label: 'Peach Monogram', type: 'initials', bg: '#E7B49C', fg: '#382E2A' },
+    { id: 'initials-sage', label: 'Sage Monogram', type: 'initials', bg: '#B8C9AD', fg: '#382E2A' },
+    { id: 'initials-butter', label: 'Butter Monogram', type: 'initials', bg: '#F3DDA6', fg: '#4C3932' },
+    { id: 'initials-coral', label: 'Terracotta Monogram', type: 'initials', bg: '#C97961', fg: '#FFFCF8' }
   ];
 
   // Safe HTML escaping to prevent XSS from any user input
@@ -465,7 +465,7 @@
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const palette = ['#D98770', '#EAB69D', '#F5DFA5', '#BACBB1', '#795548', '#5F7A53'];
+    const palette = ['#C97961', '#E7B49C', '#F3DDA6', '#B8C9AD', '#4C3932', '#4F6E42'];
     const particles = Array.from({ length: particleCount }, () => ({
       x: canvas.width * (0.2 + Math.random() * 0.6),
       y: canvas.height * 0.25,
@@ -644,7 +644,7 @@
   function emptyStateHtml({ img, title, text, ctaLabel = '', ctaId = '', compact = false }) {
     return `
       <div class="empty-state ${compact ? 'compact' : ''}">
-        <img src="./assets/images/${img}" alt="" />
+        <img src="../assets/images/${img}" alt="" loading="lazy" />
         <h3>${escapeHtml(title)}</h3>
         <p>${escapeHtml(text)}</p>
         ${ctaLabel ? `<button type="button" class="btn btn-primary btn-sm" id="${escapeHtml(ctaId)}"><i data-lucide="plus"></i><span>${escapeHtml(ctaLabel)}</span></button>` : ''}

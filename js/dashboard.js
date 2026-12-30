@@ -1,8 +1,5 @@
 /* ==========================================================================
-   StudyBloom — Simplified, Calm Home View (Answers 5 Questions in 5 Seconds)
-   1. What should I study today?      2. What tasks do I need to complete?
-   3. How much have I studied?        4. What is my next study session?
-   5. How close am I to my daily goal?
+   StudyBloom — Studio Home Dashboard (Clear, Calm, Scannable in 5 Seconds)
    ========================================================================== */
 
 (function (global) {
@@ -19,16 +16,16 @@
 
     const last7 = U.getLastNDaysStats(state, 7);
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const gridColor = isDark ? 'rgba(255,214,194,0.09)' : 'rgba(115,84,71,0.09)';
-    const tickColor = isDark ? '#C8B5A8' : '#795548';
+    const gridColor = isDark ? 'rgba(237,225,214,0.08)' : 'rgba(76,57,50,0.08)';
+    const tickColor = isDark ? '#C8B5A8' : '#84736A';
     const todayStr = localDateStr();
     const goalHours = Number(((Number(state.settings.dailyStudyGoalMinutes) || 240) / 60).toFixed(1));
 
-    const bgColors = last7.map((d) => (d.dateStr === todayStr ? '#D98770' : '#EAB69D'));
-    const hoverColors = last7.map((d) => (d.dateStr === todayStr ? '#B9654F' : '#D98770'));
+    const bgColors = last7.map((d) => (d.dateStr === todayStr ? '#C97961' : '#E7B49C'));
+    const hoverColors = last7.map((d) => (d.dateStr === todayStr ? '#B4654E' : '#C97961'));
     if (isDark) {
       last7.forEach((d, i) => {
-        if (d.dateStr !== todayStr) bgColors[i] = 'rgba(234,182,157,0.46)';
+        if (d.dateStr !== todayStr) bgColors[i] = 'rgba(231,180,156,0.44)';
       });
     }
 
@@ -42,28 +39,26 @@
       type: 'bar',
       data: {
         labels: last7.map((d) => (d.dateStr === todayStr ? 'Today' : d.label)),
-        datasets: [
-          {
-            label: 'Study Hours',
-            data: last7.map((d) => d.hours),
-            backgroundColor: bgColors,
-            hoverBackgroundColor: hoverColors,
-            borderRadius: 14,
-            borderSkipped: false,
-            maxBarThickness: 52
-          }
-        ]
+        datasets: [{
+          label: 'Study Hours',
+          data: last7.map((d) => d.hours),
+          backgroundColor: bgColors,
+          hoverBackgroundColor: hoverColors,
+          borderRadius: 12,
+          borderSkipped: false,
+          maxBarThickness: 48
+        }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reduced ? false : { duration: 750, easing: 'easeOutQuart' },
+        animation: reduced ? false : { duration: 700, easing: 'easeOutQuart' },
         plugins: {
           legend: { display: false },
           tooltip: {
             backgroundColor: isDark ? '#251D19' : '#382E2A',
             titleColor: '#FFF8F1',
-            bodyColor: '#F5DFA5',
+            bodyColor: '#F3DDA6',
             padding: 13,
             titleFont: { family: 'DM Sans', size: 14, weight: '700' },
             bodyFont: { family: 'DM Sans', size: 14 },
@@ -100,7 +95,7 @@
   function render(container, app) {
     const state = app.state;
     const todayStr = localDateStr();
-    const todayLong = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    const todayLong = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     const quoteIdx = Math.abs(Number(state.meta.quoteIndex) || 0) % U.QUOTES.length;
     const quote = U.QUOTES[quoteIdx];
 
@@ -108,10 +103,7 @@
     const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
     const goalPct = Math.min(100, Math.round((todayMins / goalMins) * 100));
     const remainingMins = Math.max(0, goalMins - todayMins);
-
-    const ringRadius = 40;
-    const circumference = 2 * Math.PI * ringRadius;
-    const dashOffset = circumference * (1 - goalPct / 100);
+    const streak = U.calculateStreak(state);
 
     const todaySessions = state.sessions
       .filter((s) => s.date === todayStr)
@@ -127,15 +119,39 @@
         if (aOver !== bOver) return aOver - bOver;
         return a.dueDate.localeCompare(b.dueDate);
       });
-    const visiblePendingTasks = pendingTasksAll.slice(0, 5);
+    const visiblePending = pendingTasksAll.slice(0, 5);
     const doneTasksToday = state.tasks.filter((t) => t.completed && (t.dueDate === todayStr || (t.completedAt && localDateStr(new Date(t.completedAt)) === todayStr))).length;
-    const totalDoneTasks = state.tasks.filter((t) => t.completed).length;
-    const streak = U.calculateStreak(state);
 
-    const scheduleRowsHtml = todaySessions.length
+    const nextExam = state.exams
+      .filter((e) => (U.daysUntil(e.date) ?? -1) >= 0)
+      .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+
+    const ringRadius = 26;
+    const ringCirc = 2 * Math.PI * ringRadius;
+    const ringOffset = ringCirc * (1 - goalPct / 100);
+
+    const nextScheduleHtml = nextSession
+      ? `
+        <div class="session-row" style="padding:18px 20px;margin-bottom:14px;background:var(--bg-surface-alt);border-color:var(--peach);">
+          <span class="session-color-bar" style="background:${nextSubj?.color || '#C97961'};"></span>
+          <div class="item-body">
+            <span class="chip chip-warn" style="margin-bottom:8px;">Up next</span>
+            <div class="item-title" style="font-size:1.2rem;font-family:var(--font-serif);">${U.escapeHtml(nextSession.title)}</div>
+            <div class="item-meta">
+              <span class="subj-dot" style="background:${nextSubj?.color || '#C97961'};"></span>
+              <span>${U.escapeHtml(nextSubj?.name || 'General')}</span>
+              <span class="item-meta-inline"><i data-lucide="clock"></i>${U.formatTime12(nextSession.startTime)} – ${U.formatTime12(nextSession.endTime)} (${U.formatHoursMinutes(nextSession.durationMinutes)})</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sage btn-sm" id="dashNextDoneBtn"><i data-lucide="check"></i><span>Mark as Done</span></button>
+        </div>
+      `
+      : '';
+
+    const scheduleListHtml = todaySessions.length
       ? `<div class="item-list">${todaySessions.map((s) => {
           const subj = U.getSubject(state, s.subjectId);
-          const color = subj?.color || '#D98770';
+          const color = subj?.color || '#C97961';
           return `
             <div class="session-row ${s.completed ? 'completed' : ''}">
               <span class="session-color-bar" style="background:${color};"></span>
@@ -146,7 +162,7 @@
                 <div class="item-title">${U.escapeHtml(s.title)}</div>
                 <div class="item-meta">
                   <span class="chip chip-subject" style="--subj-color:${color};">${U.escapeHtml(subj?.name || 'General')}</span>
-                  <span class="item-meta-inline"><i data-lucide="clock"></i>${U.formatTime12(s.startTime)} – ${U.formatTime12(s.endTime)}</span>
+                  <span>${U.formatTime12(s.startTime)} – ${U.formatTime12(s.endTime)}</span>
                 </div>
               </div>
               <span class="chip ${s.completed ? 'chip-done' : 'chip-warn'}">${s.completed ? 'Done' : U.formatHoursMinutes(s.durationMinutes)}</span>
@@ -155,15 +171,15 @@
         }).join('')}</div>`
       : U.emptyStateHtml({
           img: 'empty-schedule.svg',
-          title: 'Nothing scheduled today yet',
+          title: 'Nothing planned today yet',
           text: 'Your timetable is empty. Create your first study session.',
           ctaLabel: 'Add Study Session',
           ctaId: 'dashEmptyAddSession',
           compact: true
         });
 
-    const taskRowsHtml = visiblePendingTasks.length
-      ? `<div class="item-list">${visiblePendingTasks.map((t) => {
+    const taskListHtml = visiblePending.length
+      ? `<div class="item-list">${visiblePending.map((t) => {
           const subj = U.getSubject(state, t.subjectId);
           const isOverdue = t.dueDate < todayStr;
           const dueLabel = t.dueDate === todayStr ? 'Today' : (isOverdue ? 'Overdue' : U.formatReadableDate(t.dueDate));
@@ -186,127 +202,107 @@
       : U.emptyStateHtml({
           img: 'empty-tasks.svg',
           title: state.tasks.length ? 'All caught up!' : 'No tasks yet',
-          text: state.tasks.length ? 'Every task on your list is complete. Enjoy a restful break.' : "You haven't added any tasks yet. Start by adding your first task.",
+          text: state.tasks.length ? 'You completed every task on your list.' : "You haven't added any tasks yet. Start by adding your first task.",
           ctaLabel: 'Add Task',
           ctaId: 'dashEmptyAddTask',
           compact: true
         });
 
     container.innerHTML = `
-      <!-- 1. Calm Welcome Banner -->
-      <section class="hero-welcome">
+      <!-- Welcome Banner -->
+      <section class="hero-welcome" style="padding:36px 40px;">
         <div>
-          <p class="hero-date" style="margin-bottom:8px;">${U.escapeHtml(todayLong)} · ${streak}-day streak</p>
+          <p class="hero-date" style="margin-bottom:8px;">${U.escapeHtml(todayLong)}${nextExam ? ` · Next exam: ${U.escapeHtml(nextExam.title)} (${U.daysUntil(nextExam.date) === 0 ? 'Today' : `${U.daysUntil(nextExam.date)}d`})` : ''}</p>
           <h2 class="hero-title">${U.getGreeting()}, <button type="button" class="hero-name-btn" id="dashEditNameBtn" title="Edit your name">${U.escapeHtml(state.profile.name)}</button>!</h2>
-          <p class="hero-quote" id="dashQuoteLine" style="cursor:pointer;" title="Click for another quote">“${U.escapeHtml(quote.text)}”</p>
+          <p class="hero-date" style="margin:6px 0 18px;font-size:1.125rem;">Ready to make today productive?</p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="dashAddTaskHeroBtn"><i data-lucide="plus"></i><span>Add Task</span></button>
             <button type="button" class="btn btn-secondary" id="dashStartFocusBtn"><i data-lucide="play"></i><span>Start Focus Timer</span></button>
           </div>
         </div>
         <div class="hero-illustration">
-          <img src="./assets/images/hero-botanical.svg" alt="Study books and blooming plant" />
+          <img src="../assets/images/hero-botanical.svg" alt="Study books, blooming vase, and warm mug" width="248" height="181" />
         </div>
       </section>
 
-      <!-- 2. Clear 3-Card Answer Row (Goal, Next Session, Tasks Done) -->
-      <section class="home-snapshot-grid" aria-label="Today at a glance">
-        <!-- Daily Study Goal -->
-        <article class="card home-focus-card card-hover">
-          <div class="card-header" style="margin-bottom:0;">
-            <span class="stat-label">Today’s Study Goal</span>
-            <span class="stat-icon terracotta"><i data-lucide="target"></i></span>
+      <!-- 4 Clean Statistics -->
+      <section class="stats-grid" aria-label="Key study metrics">
+        <article class="stat-card accent-terracotta">
+          <div class="stat-top">
+            <span class="stat-label">Today’s Study Time</span>
+            <span class="stat-icon terracotta"><i data-lucide="clock"></i></span>
           </div>
-          <div class="home-goal-inline">
-            <div class="circular-ring" style="width:96px;height:96px;flex-shrink:0;">
-              <svg width="96" height="96" viewBox="0 0 96 96">
-                <circle class="ring-bg" cx="48" cy="48" r="${ringRadius}" stroke-width="9"></circle>
-                <circle class="ring-fg" cx="48" cy="48" r="${ringRadius}" stroke-width="9"
-                  stroke="${goalPct >= 100 ? '#5F7A53' : '#D98770'}"
-                  stroke-dasharray="${circumference.toFixed(2)}"
-                  stroke-dashoffset="${circumference.toFixed(2)}"
-                  data-target-offset="${dashOffset.toFixed(2)}"></circle>
+          <div class="stat-value" id="kpiTodayHours">${U.formatHoursMinutes(todayMins)}</div>
+          <div class="stat-foot">${goalPct >= 100 ? 'Goal completed!' : `${U.formatHoursMinutes(remainingMins)} left today`}</div>
+        </article>
+
+        <article class="stat-card accent-sage">
+          <div class="stat-top">
+            <span class="stat-label">Tasks Completed</span>
+            <span class="stat-icon sage"><i data-lucide="check-circle-2"></i></span>
+          </div>
+          <div class="stat-value">${doneTasksToday}</div>
+          <div class="stat-foot">${pendingTasksAll.length} pending task${pendingTasksAll.length === 1 ? '' : 's'}</div>
+        </article>
+
+        <article class="stat-card accent-butter">
+          <div class="stat-top">
+            <span class="stat-label">Daily Goal</span>
+            <div class="circular-ring" style="width:62px;height:62px;flex-shrink:0;">
+              <svg width="62" height="62" viewBox="0 0 62 62">
+                <circle class="ring-bg" cx="31" cy="31" r="${ringRadius}" stroke-width="6"></circle>
+                <circle class="ring-fg" cx="31" cy="31" r="${ringRadius}" stroke-width="6"
+                  stroke="${goalPct >= 100 ? '#4F6E42' : '#C97961'}"
+                  stroke-dasharray="${ringCirc.toFixed(2)}"
+                  stroke-dashoffset="${ringCirc.toFixed(2)}"
+                  data-target-offset="${ringOffset.toFixed(2)}"></circle>
               </svg>
-              <div class="ring-center">
-                <span class="ring-percent" style="font-size:1.35rem;">${goalPct}%</span>
-              </div>
-            </div>
-            <div>
-              <div class="home-big-stat" id="kpiTodayHours">${U.formatHoursMinutes(todayMins)}</div>
-              <p class="stat-foot">${goalPct >= 100 ? 'Goal reached today!' : `${U.formatHoursMinutes(remainingMins)} left of ${U.formatHoursMinutes(goalMins)}`}</p>
             </div>
           </div>
+          <div class="stat-value">${goalPct}%</div>
+          <div class="stat-foot">Target: ${U.formatHoursMinutes(goalMins)}</div>
         </article>
 
-        <!-- Next Study Session -->
-        <article class="card home-focus-card card-hover">
-          <div class="card-header" style="margin-bottom:0;">
-            <span class="stat-label">Next Study Session</span>
-            <span class="stat-icon sage"><i data-lucide="clock"></i></span>
+        <article class="stat-card accent-peach">
+          <div class="stat-top">
+            <span class="stat-label">Study Streak</span>
+            <span class="stat-icon coral"><i data-lucide="flame"></i></span>
           </div>
-          ${nextSession
-            ? `<div>
-                <div class="home-next-title">${U.escapeHtml(nextSession.title)}</div>
-                <p class="stat-foot" style="margin-top:6px;">
-                  <span class="subj-dot" style="background:${nextSubj?.color || '#D98770'};"></span>
-                  ${U.escapeHtml(nextSubj?.name || 'General')} · ${U.formatTime12(nextSession.startTime)} (${U.formatHoursMinutes(nextSession.durationMinutes)})
-                </p>
-              </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sage btn-sm" id="dashNextDoneBtn"><i data-lucide="check"></i><span>Mark as Done</span></button>
-                <button type="button" class="btn btn-secondary btn-sm" data-nav="schedule">View Timetable</button>
-              </div>`
-            : `<div>
-                <div class="home-next-title">You’re free right now!</div>
-                <p class="stat-foot" style="margin-top:6px;">All planned sessions for today are finished.</p>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="dashPlanNextBtn" style="align-self:flex-start;"><i data-lucide="plus"></i><span>Add Study Session</span></button>`
-          }
-        </article>
-
-        <!-- Tasks Completed -->
-        <article class="card home-focus-card card-hover">
-          <div class="card-header" style="margin-bottom:0;">
-            <span class="stat-label">Today’s Tasks</span>
-            <span class="stat-icon butter"><i data-lucide="check-circle-2"></i></span>
-          </div>
-          <div>
-            <div class="home-big-stat" id="kpiTasksDone">${doneTasksToday} done</div>
-            <p class="stat-foot" style="margin-top:6px;">${pendingTasksAll.length} pending · ${totalDoneTasks} completed total</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-nav="tasks" style="align-self:flex-start;">View My Tasks</button>
+          <div class="stat-value">${streak} day${streak === 1 ? '' : 's'}</div>
+          <div class="stat-foot">Best streak: ${U.calculateLongestStreak(state)} days</div>
         </article>
       </section>
 
-      <!-- 3. What to Study Today + Pending Tasks -->
+      <!-- Today's Schedule + Relevant Tasks -->
       <section class="dashboard-grid">
         <article class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Today’s Study Plan</h2>
-              <p class="card-subtitle">${todaySessions.filter((s) => s.completed).length} of ${todaySessions.length} sessions done</p>
+              <h2 class="card-title">Today’s Schedule</h2>
+              <p class="card-subtitle">${nextSession ? 'What should I study next?' : 'All planned sessions completed'}</p>
             </div>
             <div class="toolbar-group">
               <button type="button" class="btn btn-secondary btn-sm" id="dashScheduleAddBtn"><i data-lucide="plus"></i><span>Add Study Session</span></button>
-              <button type="button" class="text-link-btn" data-nav="schedule">View Timetable</button>
+              <button type="button" class="text-link-btn" data-nav="schedule">Timetable</button>
             </div>
           </div>
-          ${scheduleRowsHtml}
+          ${nextScheduleHtml}
+          ${scheduleListHtml}
         </article>
 
         <article class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Pending Tasks</h2>
-              <p class="card-subtitle">${pendingTasksAll.length ? `Showing top ${visiblePendingTasks.length} of ${pendingTasksAll.length}` : 'Nothing overdue or waiting'}</p>
+              <h2 class="card-title">Today’s Tasks</h2>
+              <p class="card-subtitle">${pendingTasksAll.length ? 'Most relevant pending tasks' : 'Nothing overdue or waiting'}</p>
             </div>
             <button type="button" class="text-link-btn" data-nav="tasks">View All Tasks</button>
           </div>
-          ${taskRowsHtml}
+          ${taskListHtml}
         </article>
       </section>
 
-      <!-- 4. Weekly Progress -->
+      <!-- Weekly Progress + Calm Motivation Line -->
       <section class="card">
         <div class="card-header">
           <div>
@@ -318,29 +314,27 @@
         <div class="chart-card-body">
           <canvas id="dashboardWeeklyChart" aria-label="Bar chart of weekly study hours"></canvas>
         </div>
+        <p class="hero-quote" id="dashQuoteLine" style="cursor:pointer;margin:20px auto 0;text-align:center;font-size:1.0625rem;" title="Click for another quote">“${U.escapeHtml(quote.text)}”</p>
       </section>
     `;
 
-    // Bind events
+    // Events
     container.querySelector('#dashEditNameBtn')?.addEventListener('click', () => app.openProfileModal());
     container.querySelector('#dashAddTaskHeroBtn')?.addEventListener('click', () => global.StudyBloomTasks.openTaskModal(app, { dueDate: todayStr }));
     container.querySelector('#dashStartFocusBtn')?.addEventListener('click', () => app.navigate('timer'));
     container.querySelector('#dashScheduleAddBtn')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app, { date: todayStr }));
-    container.querySelector('#dashPlanNextBtn')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app, { date: todayStr }));
     container.querySelector('#dashEmptyAddSession')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app, { date: todayStr }));
     container.querySelector('#dashEmptyAddTask')?.addEventListener('click', () => global.StudyBloomTasks.openTaskModal(app, { dueDate: todayStr }));
 
     if (nextSession) {
       container.querySelector('#dashNextDoneBtn')?.addEventListener('click', () => global.StudyBloomSchedule.toggleComplete(app, nextSession.id));
     }
-
     container.querySelectorAll('[data-dash-toggle-session]').forEach((btn) => {
       btn.addEventListener('click', () => global.StudyBloomSchedule.toggleComplete(app, btn.dataset.dashToggleSession));
     });
     container.querySelectorAll('[data-dash-toggle-task]').forEach((btn) => {
       btn.addEventListener('click', () => global.StudyBloomTasks.toggleComplete(app, btn.dataset.dashToggleTask));
     });
-
     container.querySelector('#dashQuoteLine')?.addEventListener('click', () => {
       state.meta.quoteIndex = ((Number(state.meta.quoteIndex) || 0) + 1) % U.QUOTES.length;
       const q = U.QUOTES[state.meta.quoteIndex];

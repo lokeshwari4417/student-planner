@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none" role="img" aria-labelledby="illTitle illDesc">
+  <title id="illTitle">Illustrated student planning their study day</title>
+  <desc id="illDesc">Warm illustration of a calm student writing in a study planner at a desk with a laptop, Pomodoro timer, stack of books, desk lamp, and blooming plant.</desc>
+  <defs>
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5DFA5" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#F5DFA5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Soft backdrop aura -->
+  <circle cx="310" cy="185" r="165" fill="url(#sunGlow)"/>
+  <path d="M58 310C48 220 112 108 242 96C384 82 508 158 504 282C500 356 418 394 278 390C140 386 68 370 58 310Z" fill="#FFD6C2" opacity="0.34"/>
+
+  <!-- Floating window card behind -->
+  <rect x="330" y="64" width="166" height="122" rx="18" fill="#FFFCF8" stroke="#F0E3D7" stroke-width="2"/>
+  <rect x="348" y="84" width="68" height="10" rx="5" fill="#D98770" opacity="0.8"/>
+  <rect x="348" y="106" width="130" height="8" rx="4" fill="#F0E3D7"/>
+  <rect x="348" y="124" width="96" height="8" rx="4" fill="#BACBB1"/>
+  <rect x="348" y="142" width="114" height="8" rx="4" fill="#F5DFA5"/>
+  <circle cx="468" cy="90" r="12" fill="#BACBB1" opacity="0.8"/>
+  <path d="M463 90L466.5 93.5L473.5 86.5" stroke="#FFFCF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Floating mini Pomodoro card -->
+  <rect x="54" y="128" width="118" height="88" rx="16" fill="#FFFCF8" stroke="#F0E3D7" stroke-width="2"/>
+  <circle cx="90" cy="172" r="24" stroke="#F0E3D7" stroke-width="5"/>
+  <circle cx="90" cy="172" r="24" stroke="#D98770" stroke-width="5" stroke-dasharray="151" stroke-dashoffset="42" stroke-linecap="round" transform="rotate(-90 90 172)"/>
+  <text x="90" y="177" text-anchor="middle" fill="#382E2A" font-family="DM Sans, sans-serif" font-weight="700" font-size="11">25:00</text>
+  <rect x="122" y="159" width="36" height="8" rx="4" fill="#795548" opacity="0.65"/>
+  <rect x="122" y="174" width="28" height="7" rx="3.5" fill="#BACBB1"/>
+
+  <!-- Desk lamp -->
+  <path d="M446 312V244C446 218 424 198 398 198H382" stroke="#795548" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="446" cy="312" rx="28" ry="8" fill="#795548"/>
+  <path d="M366 196C372 176 392 176 398 196L392 214H372L366 196Z" fill="#D98770"/>
+  <path d="M368 214L332 288H432L394 214H368Z" fill="#F5DFA5" opacity="0.28"/>
+
+  <!-- Student character -->
+  <!-- Chair back -->
+  <rect x="190" y="210" width="108" height="104" rx="26" fill="#EAB69D" opacity="0.55"/>
+  <!-- Hair back -->
+  <path d="M214 176C214 138 242 118 272 118C304 118 326 142 324 186C323 206 312 222 296 226H236C222 220 214 198 214 176Z" fill="#4D362D"/>
+  <!-- Sweater -->
+  <path d="M198 312C202 254 228 228 270 228C312 228 338 256 342 312H198Z" fill="#D98770"/>
+  <path d="M242 232C258 248 282 248 298 232L290 256H250L242 232Z" fill="#FFFCF8" opacity="0.82"/>
+  <!-- Neck -->
+  <rect x="255" y="206" width="30" height="28" rx="14" fill="#EBC0A3"/>
+  <!-- Head -->
+  <ellipse cx="270" cy="178" rx="34" ry="38" fill="#F3CAAE"/>
+  <!-- Bangs -->
+  <path d="M236 168C242 140 264 130 286 136C296 139 304 148 306 164C294 152 280 148 264 154C252 158 244 162 236 168Z" fill="#4D362D"/>
+  <!-- Calm smiling eyes & blush -->
+  <path d="M253 178C256 182 260 182 263 178" stroke="#382E2A" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M277 178C280 182 284 182 287 178" stroke="#382E2A" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="248" cy="189" r="5.5" fill="#D98770" opacity="0.35"/>
+  <circle cx="292" cy="189" r="5.5" fill="#D98770" opacity="0.35"/>
+  <path d="M262 197C267 202 273 202 278 197" stroke="#795548" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Flower clip -->
+  <circle cx="298" cy="148" r="7" fill="#F5DFA5"/>
+  <circle cx="298" cy="148" r="3" fill="#D98770"/>
+
+  <!-- Arms writing in planner -->
+  <path d="M214 276C228 292 246 300 262 302" stroke="#F3CAAE" stroke-width="18" stroke-linecap="round"/>
+  <path d="M326 276C312 292 296 298 282 300" stroke="#F3CAAE" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Wooden Desk -->
+  <rect x="46" y="310" width="468" height="22" rx="11" fill="#795548"/>
+  <rect x="78" y="332" width="18" height="68" rx="6" fill="#5F4035"/>
+  <rect x="464" y="332" width="18" height="68" rx="6" fill="#5F4035"/>
+
+  <!-- Open study planner notebook -->
+  <path d="M196 310L212 286H270L268 310H196Z" fill="#FFFCF8" stroke="#E4D2C2" stroke-width="2"/>
+  <path d="M270 286H328L344 310H268L270 286Z" fill="#FFFCF8" stroke="#E4D2C2" stroke-width="2"/>
+  <line x1="216" y1="295" x2="256" y2="295" stroke="#D98770" stroke-width="3" stroke-linecap="round"/>
+  <line x1="212" y1="303" x2="252" y2="303" stroke="#BACBB1" stroke-width="3" stroke-linecap="round"/>
+  <line x1="282" y1="295" x2="320" y2="295" stroke="#EAB69D" stroke-width="3" stroke-linecap="round"/>
+  <!-- Pencil -->
+  <line x1="288" y1="302" x2="326" y2="282" stroke="#F5DFA5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="286" cy="303" r="2.2" fill="#382E2A"/>
+
+  <!-- Books stack left -->
+  <rect x="86" y="290" width="90" height="20" rx="5" fill="#BACBB1"/>
+  <rect x="94" y="274" width="76" height="16" rx="4" fill="#D98770"/>
+  <rect x="102" y="260" width="62" height="14" rx="4" fill="#F5DFA5"/>
+
+  <!-- Ceramic plant pot -->
+  <path d="M108 260H142L137 240H113L108 260Z" fill="#FFFCF8" stroke="#795548" stroke-width="2"/>
+  <path d="M125 240C125 224 120 214 112 206" stroke="#5F7A53" stroke-width="3" stroke-linecap="round"/>
+  <path d="M125 240C128 222 135 210 144 202" stroke="#5F7A53" stroke-width="3" stroke-linecap="round"/>
+  <path d="M114 220C104 218 98 210 100 202C109 204 115 211 114 220Z" fill="#BACBB1"/>
+  <path d="M134 216C142 208 150 206 156 211C148 218 140 220 134 216Z" fill="#BACBB1"/>
+  <circle cx="112" cy="204" r="6" fill="#D98770"/>
+  <circle cx="112" cy="204" r="2.5" fill="#F5DFA5"/>
+
+  <!-- Warm mug right -->
+  <rect x="366" y="284" width="26" height="26" rx="6" fill="#FFFCF8" stroke="#795548" stroke-width="2"/>
+  <path d="M392 290C399 290 399 304 392 304" stroke="#795548" stroke-width="2" stroke-linecap="round"/>
+  <path d="M374 276C374 270 377 268 376 262" stroke="#D98770" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+  <path d="M383 276C383 270 386 268 385 261" stroke="#D98770" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Subtle sparkles -->
+  <path d="M196 96L199 88L202 96L210 99L202 102L199 110L196 102L188 99L196 96Z" fill="#F5DFA5"/>
+  <path d="M474 226L476 220L478 226L484 228L478 230L476 236L474 230L468 228L474 226Z" fill="#D98770" opacity="0.72"/>
+</svg>

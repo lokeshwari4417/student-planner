@@ -21,14 +21,14 @@
   };
 
   const STARTER_SUBJECTS = [
-    { name: 'Mathematics', color: '#D98770' },
-    { name: 'Physics', color: '#5F7A53' },
-    { name: 'Chemistry', color: '#D4A03E' },
-    { name: 'Computer Science', color: '#E07A67' },
-    { name: 'English', color: '#795548' },
-    { name: 'Biology', color: '#5E8B8A' },
-    { name: 'History', color: '#B66E7C' },
-    { name: 'Economics', color: '#8B7B9E' }
+    { name: 'Mathematics', color: '#C97961' },
+    { name: 'Physics', color: '#4F6E42' },
+    { name: 'Chemistry', color: '#C49234' },
+    { name: 'Computer Science', color: '#B4654E' },
+    { name: 'English', color: '#4C3932' },
+    { name: 'Biology', color: '#597A79' },
+    { name: 'History', color: '#A96472' },
+    { name: 'Economics', color: '#7F6F91' }
   ];
 
   const app = {
@@ -660,20 +660,14 @@
         }
       });
 
-      // Render initial view & fade out loader
+      // Render initial view immediately (no artificial loading screen)
       this.navigate('dashboard');
       U.refreshIcons(document);
       requestAnimationFrame(() => this.updateNavRail());
       window.addEventListener('resize', () => this.updateNavRail());
 
-      const loader = document.getElementById('appLoader');
-      if (loader) {
-        setTimeout(() => {
-          loader.classList.add('hidden');
-          if (this.state.meta && this.state.meta.onboarded === false) {
-            this.openWelcomeModal();
-          }
-        }, 360);
+      if (this.state.meta && this.state.meta.onboarded === false) {
+        requestAnimationFrame(() => this.openWelcomeModal());
       }
     }
   };

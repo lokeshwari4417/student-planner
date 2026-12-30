@@ -11,8 +11,8 @@
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   transition: transform var(--t-med) var(--ease-spring), box-shadow var(--t-med) var(--ease-spring), border-color var(--t-fast) ease;
-  animation: cardStagger var(--t-slow) var(--ease-spring) backwards;
 }
 
 .card-hover:hover {
@@ -86,6 +86,7 @@
   border-radius: var(--radius-pill);
   font-size: 1rem; /* 16px */
   font-weight: 700;
+  text-decoration: none;
   white-space: nowrap;
   transition: transform var(--t-fast) var(--ease-bounce), box-shadow var(--t-fast) ease, background var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
 }
@@ -231,11 +232,15 @@ html[data-theme="dark"] .btn-sage { color: var(--sage); }
 .chip svg { width: 14px; height: 14px; }
 
 .chip-subject {
-  background: color-mix(in srgb, var(--subj-color, #D98770) 15%, transparent);
-  color: color-mix(in srgb, var(--subj-color, #D98770) 80%, #382E2A);
+  background: var(--peach-soft);
+  color: var(--terracotta-text);
+  background: color-mix(in srgb, var(--subj-color, #C97961) 15%, transparent);
+  color: color-mix(in srgb, var(--subj-color, #C97961) 80%, #382E2A);
 }
 html[data-theme="dark"] .chip-subject {
-  color: color-mix(in srgb, var(--subj-color, #D98770) 82%, #FFF8F1);
+  background: rgba(231, 180, 156, 0.16);
+  color: var(--peach);
+  color: color-mix(in srgb, var(--subj-color, #C97961) 82%, #FFF8F1);
 }
 
 .chip-high { background: var(--danger-soft); color: var(--danger); }
@@ -591,7 +596,7 @@ html[data-theme="dark"] .check-btn.checked svg { stroke: #1B1512; }
 
 .subjects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 22px;
 }
 
@@ -605,9 +610,9 @@ html[data-theme="dark"] .check-btn.checked svg { stroke: #1B1512; }
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
   overflow: hidden;
   transition: transform var(--t-med) var(--ease-spring), box-shadow var(--t-med) var(--ease-spring), border-color var(--t-fast) ease;
-  animation: cardStagger var(--t-slow) var(--ease-spring) backwards;
 }
 .subject-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); border-color: var(--peach); }
 
@@ -628,8 +633,9 @@ html[data-theme="dark"] .check-btn.checked svg { stroke: #1B1512; }
   border-radius: 17px;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--subj-color, #D98770) 18%, transparent);
-  color: var(--subj-color, #D98770);
+  background: var(--peach-soft);
+  background: color-mix(in srgb, var(--subj-color, #C97961) 18%, transparent);
+  color: var(--subj-color, #C97961);
   font-family: var(--font-serif);
   font-size: 1.55rem;
   font-weight: 700;
@@ -866,14 +872,14 @@ html[data-theme="dark"] .check-btn.checked svg { stroke: #1B1512; }
 
 .goals-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 22px;
   margin-bottom: 34px;
 }
 
 .achievements-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 18px;
 }
 
@@ -893,16 +899,8 @@ html[data-theme="dark"] .check-btn.checked svg { stroke: #1B1512; }
   border-color: rgba(226, 189, 99, 0.55);
   box-shadow: var(--shadow-sm);
 }
-.badge-card.unlocked::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(245, 223, 165, 0.25) 50%, transparent 70%);
-  animation: shimmer 4s infinite;
-  pointer-events: none;
-}
 .badge-card.unlocked:hover {
-  transform: translateY(-5px) scale(1.02);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-md);
 }
 .badge-card.locked { opacity: 0.64; filter: grayscale(0.45); }
@@ -934,7 +932,7 @@ html[data-theme="dark"] .badge-medal.sage { color: var(--sage); }
 
 .exams-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 24px;
 }
 

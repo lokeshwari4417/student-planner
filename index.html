@@ -1,359 +1,479 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="StudyBloom — A warm, calm, and joyful smart student study planner to organize schedules, subjects, tasks, focus sessions, goals, exams, and analytics locally." />
+  <title>StudyBloom – Free Online Student Study Planner &amp; Productivity Tool</title>
+  <meta name="description" content="Plan your study schedule, organize subjects, track assignments, use a Pomodoro focus timer and monitor your academic progress with StudyBloom." />
+  <link rel="canonical" href="https://example.com/" />
   <meta name="theme-color" content="#FFF8F1" />
-  <title>StudyBloom — Smart Student Study Planner</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="StudyBloom" />
+  <meta property="og:title" content="StudyBloom – Free Online Student Study Planner &amp; Productivity Tool" />
+  <meta property="og:description" content="Plan your study schedule, organize subjects, track assignments, use a Pomodoro focus timer and monitor your academic progress with StudyBloom." />
+  <meta property="og:url" content="https://example.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="StudyBloom – Free Online Student Study Planner &amp; Productivity Tool" />
+  <meta name="twitter:description" content="Organize subjects, plan study sessions, run Pomodoro focus sprints, and track your real academic progress free in your browser." />
 
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-
-  <!-- Elegant Editorial Serif + Clean Modern Sans Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/marketing.css" />
 
-  <!-- Stylesheets -->
-  <link rel="stylesheet" href="./css/style.css" />
-  <link rel="stylesheet" href="./css/dashboard.css" />
-  <link rel="stylesheet" href="./css/components.css" />
-  <link rel="stylesheet" href="./css/responsive.css" />
-
-  <!-- Apply saved theme early to prevent flash of wrong theme -->
-  <script>
-    (function () {
-      try {
-        var raw = localStorage.getItem('studybloom_data_v1');
-        if (raw) {
-          var data = JSON.parse(raw);
-          if (data && data.settings && data.settings.theme === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "StudyBloom",
+        "url": "https://example.com/",
+        "description": "Free online student study planner, timetable organizer, Pomodoro timer, and exam preparation platform."
+      },
+      {
+        "@type": "Organization",
+        "name": "StudyBloom",
+        "url": "https://example.com/",
+        "logo": "https://example.com/assets/icons/favicon.svg"
+      },
+      {
+        "@type": "WebApplication",
+        "name": "StudyBloom",
+        "url": "https://example.com/app",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "browserRequirements": "Requires JavaScript and localStorage",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Smart daily and weekly student timetable planner",
+          "Custom subject management with targets",
+          "Assignment and homework tracker",
+          "Pomodoro focus timer with tab-safe accuracy",
+          "Exam preparation countdowns and revision checklists",
+          "Activity-based study analytics and streak tracking"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is StudyBloom free for students?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. StudyBloom is completely free to use in your browser with no paid subscription, login, or account creation required." }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is my study data stored?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Your subjects, timetable, tasks, exams, goals, and focus sessions are stored locally inside your browser using localStorage. You can export a JSON backup anytime in Settings." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does StudyBloom work on mobile phones and tablets?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both the website and the interactive study planner adapt smoothly to phones, tablets, laptops, and desktop displays." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use StudyBloom for board or competitive exams?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Exam Preparation module tracks upcoming exam dates, countdowns, key syllabus topics, preparation status, and revision checklists." }
           }
-          if (data && data.settings && data.settings.sidebarCollapsed) {
-            document.documentElement.classList.add('sidebar-pre-collapsed');
-          }
-        }
-      } catch (e) {}
-    })();
+        ]
+      }
+    ]
+  }
   </script>
 </head>
 <body>
-  <!-- Subtle Ambient Decorative Shapes & Floating Botanical Petals -->
-  <div class="ambient-layer" aria-hidden="true">
-    <div class="ambient-blob blob-peach"></div>
-    <div class="ambient-blob blob-butter"></div>
-    <div class="ambient-blob blob-sage"></div>
-    <div class="ambient-blob blob-coral"></div>
-    <span class="ambient-petal petal-1"></span>
-    <span class="ambient-petal petal-2"></span>
-    <span class="ambient-petal petal-3"></span>
-    <span class="ambient-petal petal-4"></span>
-    <span class="ambient-petal petal-5"></span>
-  </div>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
 
-  <!-- Loading Overlay -->
-  <div id="appLoader" class="app-loader" aria-live="polite" aria-label="Loading StudyBloom">
-    <div class="loader-card">
-      <div class="loader-bloom">
-        <img src="./assets/icons/favicon.svg" alt="" width="76" height="76" />
-      </div>
-      <h2 class="loader-title">StudyBloom</h2>
-      <p class="loader-sub">Cultivating your calm study space…</p>
-      <div class="loader-dots" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-    </div>
-  </div>
+  <!-- Premium 3-Zone Header -->
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="site-brand" href="/">
+        <img src="./assets/icons/favicon.svg" alt="StudyBloom logo" width="40" height="40" />
+        <span class="brand-wordmark">StudyBloom</span>
+      </a>
 
-  <!-- Confetti Canvas -->
-  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
-
-  <!-- Mobile Sidebar Backdrop -->
-  <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
-
-  <!-- App Shell -->
-  <div class="app-shell" id="appShell">
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
-      <div class="sidebar-header">
-        <button type="button" class="brand-btn" data-nav="dashboard" aria-label="Go to StudyBloom Dashboard">
-          <span class="brand-logo">
-            <img src="./assets/icons/favicon.svg" alt="" width="40" height="40" />
-          </span>
-          <span class="brand-text">
-            <span class="brand-name">StudyBloom</span>
-            <span class="brand-tagline">Student Planner</span>
-          </span>
-        </button>
-
-        <button type="button" class="icon-btn sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Collapse sidebar" title="Collapse sidebar">
-          <i data-lucide="panel-left-close"></i>
-        </button>
-
-        <button type="button" class="icon-btn sidebar-close-mobile" id="sidebarCloseMobile" aria-label="Close navigation menu">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-
-      <div class="sidebar-date-chip" id="sidebarDateChip">
-        <i data-lucide="calendar"></i>
-        <span id="sidebarDateText">Loading date…</span>
-      </div>
-
-      <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
-        <div class="nav-active-rail" id="navActiveRail" aria-hidden="true"></div>
-
-        <button type="button" class="nav-item active" data-nav="dashboard" data-tooltip="Home" aria-current="page">
-          <span class="nav-icon"><i data-lucide="home"></i></span>
-          <span class="nav-label">Home</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="schedule" data-tooltip="Timetable">
-          <span class="nav-icon"><i data-lucide="calendar-days"></i></span>
-          <span class="nav-label">Timetable</span>
-          <span class="nav-badge" id="navBadgeSchedule" hidden>0</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="subjects" data-tooltip="My Subjects">
-          <span class="nav-icon"><i data-lucide="book-open"></i></span>
-          <span class="nav-label">My Subjects</span>
-          <span class="nav-badge soft" id="navBadgeSubjects" hidden>0</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="tasks" data-tooltip="My Tasks">
-          <span class="nav-icon"><i data-lucide="check-square"></i></span>
-          <span class="nav-label">My Tasks</span>
-          <span class="nav-badge coral" id="navBadgeTasks" hidden>0</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="timer" data-tooltip="Focus Timer">
-          <span class="nav-icon"><i data-lucide="timer"></i></span>
-          <span class="nav-label">Focus Timer</span>
-          <span class="nav-live-dot" id="navTimerDot" hidden aria-label="Timer running"></span>
-        </button>
-        <button type="button" class="nav-item" data-nav="goals" data-tooltip="My Goals">
-          <span class="nav-icon"><i data-lucide="target"></i></span>
-          <span class="nav-label">My Goals</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="exams" data-tooltip="Exam Preparation">
-          <span class="nav-icon"><i data-lucide="graduation-cap"></i></span>
-          <span class="nav-label">Exam Preparation</span>
-          <span class="nav-badge butter" id="navBadgeExams" hidden>0</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="analytics" data-tooltip="My Progress">
-          <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span>
-          <span class="nav-label">My Progress</span>
-        </button>
-
-        <div class="nav-divider" role="separator"></div>
-
-        <button type="button" class="nav-item" data-nav="settings" data-tooltip="Settings">
-          <span class="nav-icon"><i data-lucide="settings"></i></span>
-          <span class="nav-label">Settings</span>
-        </button>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="/study-tips">Study Resources</a>
+        <a href="/about">About</a>
       </nav>
 
-      <!-- Small Motivational Quote Card in Sidebar -->
-      <div class="sidebar-quote" id="sidebarQuoteCard" role="button" tabindex="0" title="Click for a fresh quote">
-        <span class="quote-leaf"><i data-lucide="leaf"></i></span>
-        <p class="sidebar-quote-text" id="sidebarQuoteText">Small daily blooms grow into remarkable gardens.</p>
-      </div>
-
-      <!-- User Profile Section -->
-      <div class="sidebar-profile">
-        <button type="button" class="profile-trigger" id="sidebarProfileBtn" aria-label="Edit student profile">
-          <span class="avatar-ring" id="sidebarAvatar">
-            <img src="./assets/images/avatar-default.svg" alt="Student avatar" />
-          </span>
-          <span class="profile-meta">
-            <span class="profile-name" id="sidebarProfileName">Maya Lin</span>
-            <span class="profile-sub" id="sidebarProfileSub">B.S. Computer Science</span>
-          </span>
-          <span class="profile-edit-icon"><i data-lucide="pencil"></i></span>
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="/app">Get Started Free</a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </div>
-    </aside>
+    </div>
+  </header>
 
-    <!-- Main Workspace -->
-    <div class="main-wrapper">
-      <!-- Top Header Bar -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
-            <i data-lucide="menu"></i>
-          </button>
-          <div class="page-heading-wrap">
-            <h1 class="topbar-title" id="topbarTitle">Home</h1>
-            <p class="topbar-subtitle" id="topbarSubtitle">Your simple plan for today</p>
+  <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="/study-tips">Study Resources</a>
+    <a href="/about">About</a>
+    <a class="btn btn-primary" href="/app">Get Started Free</a>
+  </nav>
+
+  <main id="mainContent">
+    <!-- 1. Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow eyebrow-pill">Your Personal Study Companion</span>
+          <h1 class="hero-title">Make Every<br />Study Day <em>Count.</em></h1>
+          <p class="hero-lead">Take control of your study routine. Organize your subjects, plan your sessions, stay focused and make consistent progress towards your academic goals.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary btn-lg" href="/app">Start Planning for Free</a>
+            <a class="btn btn-secondary btn-lg" href="#features">Explore StudyBloom</a>
           </div>
+          <p class="hero-trust-line">
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              No account needed
+            </span>
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Free in your browser
+            </span>
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Private local storage
+            </span>
+          </p>
         </div>
 
-        <div class="topbar-right">
-          <button type="button" class="search-trigger" id="globalSearchTrigger" aria-label="Search StudyBloom (Ctrl+K)">
-            <i data-lucide="search"></i>
-            <span class="search-trigger-label">Search…</span>
-            <kbd class="kbd-hint">Ctrl K</kbd>
-          </button>
-
-          <button type="button" class="streak-pill" id="topbarStreakPill" data-nav="analytics" title="Current study streak">
-            <i data-lucide="flame"></i>
-            <span id="topbarStreakCount">0</span>
-            <span class="streak-pill-label">day streak</span>
-          </button>
-
-          <div class="reminder-wrap">
-            <button type="button" class="icon-btn topbar-icon-btn" id="reminderBellBtn" aria-label="Upcoming deadline reminders" aria-expanded="false" aria-haspopup="true">
-              <i data-lucide="bell"></i>
-              <span class="bell-badge" id="reminderBadge" hidden>0</span>
-            </button>
-            <div class="reminder-popover" id="reminderPopover" role="dialog" aria-label="Upcoming reminders" hidden>
-              <div class="popover-header">
-                <h3>Upcoming Reminders</h3>
-                <button type="button" class="text-link-btn" id="reminderGoTasksBtn">View all</button>
+        <div class="hero-preview-shell">
+          <div class="product-frame" role="img" aria-label="Sample preview of the StudyBloom student workspace dashboard showing daily goal, next session, assignments, and weekly progress chart">
+            <div class="product-topbar">
+              <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>StudyBloom — Student Workspace</span>
+              <span style="color:var(--accent-text);font-weight:600;">Sample Preview</span>
+            </div>
+            <div class="hero-mock-app">
+              <div class="mock-sidebar" aria-hidden="true">
+                <div class="mock-nav-pill active">Home</div>
+                <div class="mock-nav-pill">Timetable</div>
+                <div class="mock-nav-pill">Subjects</div>
+                <div class="mock-nav-pill">Tasks</div>
+                <div class="mock-nav-pill">Timer</div>
+                <div class="mock-nav-pill">Exams</div>
+                <div class="mock-nav-pill">Progress</div>
               </div>
-              <div class="popover-body" id="reminderPopoverBody"></div>
+              <div class="mock-main" aria-hidden="true">
+                <div class="mock-greeting">Good morning!</div>
+                <div class="mock-stats-row">
+                  <div class="mock-stat-box">
+                    <div class="mock-stat-lbl">Today</div>
+                    <div class="mock-stat-val">2h 55m</div>
+                  </div>
+                  <div class="mock-stat-box">
+                    <div class="mock-stat-lbl">Daily Goal</div>
+                    <div class="mock-stat-val">73%</div>
+                  </div>
+                  <div class="mock-stat-box">
+                    <div class="mock-stat-lbl">Streak</div>
+                    <div class="mock-stat-val">12 days</div>
+                  </div>
+                </div>
+                <div class="mock-task-card">
+                  <div class="mock-stat-lbl">Today’s Focus</div>
+                  <div class="mock-task-row"><span class="mock-check done">✓</span><span>Calculus practice problems</span><span class="mock-tag">Math</span></div>
+                  <div class="mock-task-row"><span class="mock-check"></span><span>Wave optics derivation notes</span><span class="mock-tag">Physics</span></div>
+                  <div class="mock-task-row"><span class="mock-check"></span><span>Draft essay outline</span><span class="mock-tag">English</span></div>
+                </div>
+                <div class="mock-task-card">
+                  <div class="mock-stat-lbl">Weekly Study Hours (Example)</div>
+                  <div class="mock-mini-bars">
+                    <i style="height:48%;"></i>
+                    <i style="height:72%;"></i>
+                    <i style="height:56%;"></i>
+                    <i style="height:86%;"></i>
+                    <i style="height:64%;"></i>
+                    <i style="height:44%;"></i>
+                    <i class="hi" style="height:78%;"></i>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <button type="button" class="icon-btn topbar-icon-btn" id="quickThemeToggle" aria-label="Toggle light and dark theme" title="Toggle theme">
-            <i data-lucide="moon" id="themeToggleIcon"></i>
-          </button>
-
-          <button type="button" class="btn btn-primary quick-add-btn" id="quickAddTaskBtn">
-            <i data-lucide="plus"></i>
-            <span>Add Task</span>
-          </button>
+          <p class="preview-caption">Interactive workspace preview — all numbers inside the app reflect your own logged activity.</p>
         </div>
-      </header>
-
-      <!-- Active View Container -->
-      <main class="content-area" id="contentArea" tabindex="-1">
-        <section class="view active" id="view-dashboard" data-view="dashboard" aria-label="Dashboard"></section>
-        <section class="view" id="view-schedule" data-view="schedule" aria-label="My Schedule" hidden></section>
-        <section class="view" id="view-subjects" data-view="subjects" aria-label="Subjects" hidden></section>
-        <section class="view" id="view-tasks" data-view="tasks" aria-label="Tasks" hidden></section>
-        <section class="view" id="view-timer" data-view="timer" aria-label="Study Timer" hidden></section>
-        <section class="view" id="view-goals" data-view="goals" aria-label="Goals" hidden></section>
-        <section class="view" id="view-exams" data-view="exams" aria-label="Exam Planner" hidden></section>
-        <section class="view" id="view-analytics" data-view="analytics" aria-label="Progress and Analytics" hidden></section>
-        <section class="view" id="view-settings" data-view="settings" aria-label="Settings" hidden></section>
-      </main>
-    </div>
-  </div>
-
-  <!-- Mobile Floating Quick-Add Button -->
-  <button type="button" class="mobile-fab" id="mobileFabBtn" aria-label="Quick add task">
-    <i data-lucide="plus"></i>
-  </button>
-
-  <!-- Generic Reusable Modal -->
-  <div class="modal-backdrop" id="modalBackdrop" hidden aria-hidden="true">
-    <div class="modal-dialog" id="modalDialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-header">
-        <div>
-          <h2 class="modal-title" id="modalTitle">Modal</h2>
-          <p class="modal-subtitle" id="modalSubtitle" hidden></p>
-        </div>
-        <button type="button" class="icon-btn modal-close-btn" id="modalCloseBtn" aria-label="Close dialog">
-          <i data-lucide="x"></i>
-        </button>
       </div>
-      <div class="modal-body" id="modalBody"></div>
-    </div>
-  </div>
+    </section>
 
-  <!-- Global Search Command Modal -->
-  <div class="modal-backdrop search-backdrop" id="searchBackdrop" hidden aria-hidden="true">
-    <div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search StudyBloom">
-      <div class="search-input-row">
-        <i data-lucide="search"></i>
-        <input type="text" id="globalSearchInput" placeholder="Search tasks, subjects, sessions, exams, or goals…" autocomplete="off" />
-        <button type="button" class="icon-btn" id="searchCloseBtn" aria-label="Close search">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-      <div class="search-results" id="globalSearchResults"></div>
-      <div class="search-footer">
-        <span><kbd>Esc</kbd> to close</span>
-        <span>Jump directly to any item</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Confirmation Dialog -->
-  <div class="modal-backdrop confirm-backdrop" id="confirmBackdrop" hidden aria-hidden="true">
-    <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
-      <div class="confirm-icon-wrap" id="confirmIconWrap">
-        <i data-lucide="alert-triangle"></i>
-      </div>
-      <h3 class="confirm-title" id="confirmTitle">Are you sure?</h3>
-      <p class="confirm-message" id="confirmMessage">This action cannot be undone.</p>
-      <div class="confirm-actions">
-        <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
-        <button type="button" class="btn btn-danger" id="confirmAcceptBtn">Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- First-Time Welcome Onboarding Modal -->
-  <div class="modal-backdrop welcome-backdrop" id="welcomeBackdrop" hidden aria-hidden="true">
-    <div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
-      <div class="welcome-header">
-        <img src="./assets/icons/favicon.svg" alt="" width="56" height="56" class="welcome-logo" />
-        <h2 id="welcomeHeading" class="welcome-title">Welcome to StudyBloom!</h2>
-        <p class="welcome-sub">Let’s organize your studies and make every day productive.</p>
-      </div>
-      <form id="welcomeForm" class="welcome-body" novalidate>
-        <div class="form-field">
-          <label class="form-label" for="welcomeNameInput">1. What should we call you?</label>
-          <input class="input" id="welcomeNameInput" type="text" maxlength="60" placeholder="Enter your first name (optional)" />
+    <!-- 2. Features -->
+    <section class="section section-surface" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Features</span>
+          <h2>Everything you need to study with clarity</h2>
+          <p>Thoughtfully designed tools that work together quietly so you spend less time managing apps and more time learning.</p>
         </div>
 
-        <div class="form-field">
-          <label class="form-label">2. Pick your subjects <span class="muted" style="font-weight:500;">(tap to select)</span></label>
-          <div class="choice-chip-grid" id="welcomeSubjectsGrid"></div>
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="icon-tile">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <h3>Smart Study Planning</h3>
+            <p>Map out daily and weekly study sessions with start times, notes, completion tracking, and automatic overlap warnings.</p>
+            <a class="card-link" href="/study-timetable">Timetable guide →</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-tile sage">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </div>
+            <h3>Subject Management</h3>
+            <p>Create your own subjects with distinct warm colors, teacher details, hour targets, and live progress bars.</p>
+            <a class="card-link" href="/study-planner">Learn more →</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-tile yellow">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <h3>Assignment Tracking</h3>
+            <p>Stay ahead of homework, essays, and deadlines with clear priorities, filters, search, overdue flags, and undo.</p>
+            <a class="card-link" href="/study-planner">Explore tasks →</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-tile">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+            </div>
+            <h3>Focus Timer</h3>
+            <p>Use classic 25-minute Pomodoro sprints or custom lengths with break timers, sound controls, and tab-safe accuracy.</p>
+            <a class="card-link" href="/pomodoro-timer">Try Pomodoro →</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-tile sage">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <h3>Exam Preparation</h3>
+            <p>Organize upcoming examination dates with countdowns, syllabus topics, preparation status, and revision checklists.</p>
+            <a class="card-link" href="/study-tips#exam-prep">Exam guide →</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-tile yellow">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+            </div>
+            <h3>Progress Analytics</h3>
+            <p>Monitor daily, weekly, and monthly study totals, subject distribution, streaks, and a 12-week consistency calendar.</p>
+            <a class="card-link" href="/app">Open workspace →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. How It Works -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">How It Works</span>
+          <h2>Three calm steps to a clear study routine</h2>
+          <p>Start in under a minute — no lengthy onboarding, no steep learning curve.</p>
         </div>
 
-        <div class="form-field">
-          <label class="form-label">3. Daily study goal</label>
-          <div class="choice-chip-grid" id="welcomeGoalsGrid">
-            <button type="button" class="choice-chip" data-goal-hrs="1">1 hour</button>
-            <button type="button" class="choice-chip" data-goal-hrs="2">2 hours</button>
-            <button type="button" class="choice-chip" data-goal-hrs="3">3 hours</button>
-            <button type="button" class="choice-chip selected" data-goal-hrs="4">4 hours</button>
-            <button type="button" class="choice-chip" data-goal-hrs="5">5 hours</button>
+        <div class="grid-3">
+          <article class="card step-card reveal">
+            <span class="step-index">01</span>
+            <h3>Organize Your Subjects</h3>
+            <p>Enter your current school, college, or exam subjects and pick a gentle daily study target that fits your week.</p>
+          </article>
+          <article class="card step-card reveal">
+            <span class="step-index">02</span>
+            <h3>Plan Your Study Routine</h3>
+            <p>Add assignments and schedule focused study blocks on your timetable with automatic overlap alerts.</p>
+          </article>
+          <article class="card step-card reveal">
+            <span class="step-index">03</span>
+            <h3>Track Your Progress</h3>
+            <p>Complete sessions and Pomodoro sprints to watch your real study hours, goals, and weekly consistency grow.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Interactive Product Preview -->
+    <section class="section section-surface">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Product Preview</span>
+          <h2>Designed for focus, not distraction</h2>
+          <p>Try the gentle Pomodoro timer preview below and see how clean weekly progress feels inside StudyBloom.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card timer-preview-card reveal">
+            <span class="eyebrow">Focus Timer Preview</span>
+            <h3 style="font-size:1.75rem;">Test a 25-minute sprint</h3>
+            <div class="mini-timer-ring">
+              <svg width="212" height="212" viewBox="0 0 212 212" aria-hidden="true">
+                <circle cx="106" cy="106" r="90" fill="none" stroke="#EDE1D6" stroke-width="11"/>
+                <circle id="previewTimerRing" cx="106" cy="106" r="90" fill="none" stroke="#C97961" stroke-width="11" stroke-linecap="round"/>
+              </svg>
+              <span class="mini-timer-clock" id="previewTimerClock" data-seconds="1500">25:00</span>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="previewTimerStart">Start Focus</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="previewTimerReset">Reset</button>
+            </div>
+          </article>
+
+          <article class="card reveal" style="justify-content:space-between;">
+            <div>
+              <span class="eyebrow">Progress Preview</span>
+              <h3 style="font-size:1.75rem;margin:var(--space-3) 0 var(--space-2);">Honest weekly activity</h3>
+              <p>Example week layout. Inside the app, every bar reflects only the study sessions and focus sprints you complete.</p>
+            </div>
+            <div class="bar-chart-preview" aria-label="Example weekly study activity bars">
+              <div class="bar-col"><i style="height:56%;"></i><span>Mon</span></div>
+              <div class="bar-col"><i style="height:74%;"></i><span>Tue</span></div>
+              <div class="bar-col"><i style="height:44%;"></i><span>Wed</span></div>
+              <div class="bar-col"><i style="height:84%;"></i><span>Thu</span></div>
+              <div class="bar-col"><i style="height:62%;"></i><span>Fri</span></div>
+              <div class="bar-col"><i style="height:50%;"></i><span>Sat</span></div>
+              <div class="bar-col today"><i style="height:76%;"></i><span>Sun</span></div>
+            </div>
+            <a class="card-link" href="/app">Launch StudyBloom free →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Student Benefits -->
+    <section class="section">
+      <div class="container benefits-grid">
+        <div class="reveal">
+          <span class="eyebrow">Student Benefits</span>
+          <h2 style="font-size:clamp(2.1rem,3.4vw,2.85rem);margin:var(--space-4) 0 var(--space-4);">A quieter way to stay organized every semester</h2>
+          <p style="color:var(--text-secondary);font-size:1.08rem;margin-bottom:var(--space-6);">Whether you are balancing middle school homework, board exam syllabi, university coursework, or competitive exam preparation, StudyBloom helps you keep structure without stress.</p>
+          <a class="btn btn-secondary" href="/study-tips">Browse Study Guides</a>
+        </div>
+
+        <div class="benefits-list reveal">
+          <div class="benefit-item">
+            <span class="benefit-check" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <div><h3>Reduce study-planning confusion</h3><p>Open one screen each morning to see what matters today instead of sorting through scattered notes.</p></div>
+          </div>
+          <div class="benefit-item">
+            <span class="benefit-check" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <div><h3>Keep assignments in one place</h3><p>Track due dates, priorities, and revision steps clearly before deadlines sneak up.</p></div>
+          </div>
+          <div class="benefit-item">
+            <span class="benefit-check" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <div><h3>Build consistent study routines</h3><p>Use achievable daily hour targets and gentle Pomodoro sprints to turn effort into habit.</p></div>
+          </div>
+          <div class="benefit-item">
+            <span class="benefit-check" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <div><h3>Prepare calmly for examinations</h3><p>Break large syllabi into topic checklists with live countdowns weeks ahead of test day.</p></div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <label class="welcome-checkbox-row">
-          <input type="checkbox" id="welcomeIncludeSamples" checked />
-          <span>Add a few example tasks &amp; study sessions so I can see how it works</span>
-        </label>
-
-        <div class="welcome-actions">
-          <button type="button" class="btn btn-ghost" id="welcomeSkipBtn">Skip for now</button>
-          <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="arrow-right"></i><span>Go to My Home</span></button>
+    <!-- 6. FAQ -->
+    <section class="section section-surface" id="faq">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">FAQ</span>
+          <h2>Common questions from students</h2>
         </div>
-      </form>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Is StudyBloom free for students?</summary>
+            <p>Yes. StudyBloom is completely free to use in your browser with no paid subscription, login, or account creation required.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Where is my study data stored?</summary>
+            <p>Your subjects, timetable, tasks, exams, goals, and focus sessions are stored locally inside your browser using <code>localStorage</code>. Data is not uploaded to a server or synced across devices automatically. Use <strong>Settings → Export Backup (JSON)</strong> anytime to save a copy.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does StudyBloom work on mobile phones and tablets?</summary>
+            <p>Yes. Both the public guides and the interactive study planner adapt smoothly to phones, tablets, laptops, and desktop displays.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I use StudyBloom for board or competitive exams?</summary>
+            <p>Yes. The Exam Preparation module tracks upcoming exam dates, countdowns, key syllabus topics, preparation status, and revision checklists.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Final Call-to-Action -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner reveal">
+          <span class="eyebrow eyebrow-pill">Plan Better. Study Smarter. Grow Every Day.</span>
+          <h2>Your Better Study Routine<br />Starts Here.</h2>
+          <p>Open your personal workspace right in your browser — free, private, and simple enough to start in seconds.</p>
+          <a class="btn btn-primary btn-lg" href="/app">Start Using StudyBloom</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 8. Elegant Multi-Column Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a class="site-brand" href="/" style="margin-bottom:var(--space-3);">
+            <img src="./assets/icons/favicon.svg" alt="StudyBloom logo" width="36" height="36" />
+            <span class="brand-wordmark" style="font-size:1.35rem;">StudyBloom</span>
+          </a>
+          <p style="color:var(--text-secondary);font-size:0.96rem;max-width:300px;margin-top:var(--space-3);">
+            Plan Better. Study Smarter. Grow Every Day. A calm, free browser-based study planner built for students.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="/app">Open StudyBloom</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="/study-planner">Study Planner</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Study Resources</h3>
+          <ul>
+            <li><a href="/study-timetable">Timetable Guide</a></li>
+            <li><a href="/pomodoro-timer">Pomodoro Timer</a></li>
+            <li><a href="/study-tips">Study Tips</a></li>
+            <li><a href="/study-tips#exam-prep">Exam Preparation</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Company &amp; Legal</h3>
+          <ul>
+            <li><a href="/about">About</a></li>
+            <li><a href="/privacy-policy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Use</a></li>
+            <li><span style="color:var(--text-secondary);font-size:0.94rem;">Contact: [Add email before launch]</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© StudyBloom. Free local-first edition — planner data stays inside your browser (not cloud-synced).</span>
+        <span>No account or paid subscription required.</span>
+      </div>
     </div>
-  </div>
+  </footer>
 
-  <!-- Toast Container -->
-  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
-
-  <!-- Local Vendor Libraries (100% offline-ready, no CDN failure risk) -->
-  <script src="./assets/vendor/lucide.min.js"></script>
-  <script src="./assets/vendor/chart.umd.min.js"></script>
-
-  <!-- Application Modules -->
-  <script src="./js/storage.js"></script>
-  <script src="./js/utils.js"></script>
-  <script src="./js/dashboard.js"></script>
-  <script src="./js/schedule.js"></script>
-  <script src="./js/subjects.js"></script>
-  <script src="./js/tasks.js"></script>
-  <script src="./js/timer.js"></script>
-  <script src="./js/goals.js"></script>
-  <script src="./js/exams.js"></script>
-  <script src="./js/analytics.js"></script>
-  <script src="./js/settings.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/marketing.js" defer></script>
 </body>
 </html>

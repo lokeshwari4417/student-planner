@@ -44,7 +44,7 @@
     if (timer.running) {
       document.title = `${formatClock(timer.remainingSec)} · StudyBloom`;
     } else {
-      document.title = 'StudyBloom — Smart Student Study Planner';
+      document.title = 'StudyBloom App — Student Study Workspace';
     }
   }
 
@@ -58,7 +58,7 @@
     if (fgEl) {
       const progress = 1 - (timer.remainingSec / Math.max(1, timer.durationSec));
       fgEl.style.strokeDashoffset = String(RING_CIRC * (1 - progress));
-      fgEl.setAttribute('stroke', timer.mode === 'short' || timer.mode === 'long' ? '#5F7A53' : '#D98770');
+      fgEl.setAttribute('stroke', timer.mode === 'short' || timer.mode === 'long' ? '#4F6E42' : '#C97961');
     }
     if (playBtn) {
       playBtn.innerHTML = timer.running
@@ -83,7 +83,7 @@
     if (!state?.settings?.notificationsEnabled) return;
     if ('Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification(title, { body, icon: './assets/icons/favicon.svg' });
+        new Notification(title, { body, icon: '../assets/icons/favicon.svg' });
       } catch (e) {}
     }
   }
@@ -168,6 +168,21 @@
     else startTimer(app);
   }
 
+  // Keep timer accurate immediately when student returns from another browser tab
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && timer.running && timer.endTimestamp) {
+        const left = Math.max(0, (timer.endTimestamp - Date.now()) / 1000);
+        timer.remainingSec = left;
+        if (left <= 0) {
+          completeSession();
+        } else {
+          updateRingDOM();
+        }
+      }
+    });
+  }
+
   function render(container, app) {
     timer.appRef = app;
     const state = app.state;
@@ -201,7 +216,7 @@
             <svg width="316" height="316" viewBox="0 0 316 316">
               <circle class="ring-bg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"></circle>
               <circle id="timerRingFg" class="ring-fg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"
-                stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#5F7A53' : '#D98770'}"
+                stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#4F6E42' : '#C97961'}"
                 stroke-dasharray="${RING_CIRC.toFixed(2)}"
                 stroke-dashoffset="${dashOffset.toFixed(2)}"></circle>
             </svg>
