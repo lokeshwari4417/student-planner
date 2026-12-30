@@ -274,11 +274,11 @@
     </div>
   </div>
 
-  <!-- First-Time Welcome Onboarding Screen (Name Only) -->
+  <!-- First-Time Welcome Onboarding Screen (Name + Avatar Selection) -->
   <div class="modal-backdrop welcome-backdrop" id="welcomeBackdrop" hidden aria-hidden="true">
     <div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
       <div class="welcome-header">
-        <img src="../assets/icons/favicon.svg" alt="StudyBloom logo" width="52" height="52" class="welcome-logo" />
+        <img src="../assets/icons/favicon.svg" alt="StudyBloom logo" width="46" height="46" class="welcome-logo" />
         <h2 id="welcomeHeading" class="welcome-title">Welcome to StudyBloom!</h2>
         <p class="welcome-sub">Your personal space to plan better, study smarter, and grow every day.</p>
       </div>
@@ -287,6 +287,11 @@
           <label class="form-label" for="welcomeNameInput">Your name</label>
           <input class="input welcome-name-input" id="welcomeNameInput" type="text" maxlength="40" placeholder="Enter your name" autocomplete="given-name" required />
           <p class="form-error" id="welcomeNameError" role="alert" hidden></p>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Choose your avatar <span class="muted" style="font-weight:400;">(optional)</span></span>
+          <div id="welcomeAvatarPicker"></div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg welcome-submit-btn" id="welcomeSubmitBtn">
@@ -308,6 +313,7 @@
 
   <!-- Application Modules -->
   <script src="../js/storage.js" defer></script>
+  <script src="../js/avatars.js" defer></script>
   <script src="../js/utils.js" defer></script>
   <script src="../js/dashboard.js" defer></script>
   <script src="../js/schedule.js" defer></script>

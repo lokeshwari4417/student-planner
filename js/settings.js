@@ -26,11 +26,17 @@
             </div>
           </div>
           <form id="settingsProfileForm" novalidate>
-            <div class="profile-edit-preview" style="margin-bottom:14px;">
+            <div class="profile-edit-preview" style="margin-bottom:14px;flex-wrap:wrap;">
               <span class="avatar-ring avatar-ring-lg" id="setAvatarPreview">${U.renderAvatarHtml(p)}</span>
-              <div>
+              <div style="flex:1;min-width:140px;">
                 <div style="font-weight:600;color:var(--text-primary);font-size:0.9375rem;" id="setProfileNameDisplay">${U.escapeHtml(p.name || 'Student')}</div>
-                <div class="muted" style="font-size:0.78125rem;">${p.createdAt ? `Profile created ${U.formatReadableDate(Storage.localDateStr(new Date(p.createdAt)))}` : 'Initial-based avatar'}</div>
+                <div class="muted" style="font-size:0.78125rem;">${U.escapeHtml(global.StudyBloomAvatars ? global.StudyBloomAvatars.getLabelForSelection(p.avatarType || 'initials', p.avatarId) : 'Initial-based avatar')}${p.createdAt ? ` · Joined ${U.formatReadableDate(Storage.localDateStr(new Date(p.createdAt)))}` : ''}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="setChangeAvatarBtn"><i data-lucide="image"></i><span>Change Avatar / Photo</span></button>
+                ${(p.avatarType === 'photo' || global.StudyBloomAvatars?.getCachedPhotoUrl())
+                  ? `<button type="button" class="btn btn-ghost btn-sm" id="setRemovePhotoBtn"><i data-lucide="trash-2"></i><span>Remove Photo</span></button>`
+                  : ''}
               </div>
             </div>
             <div class="form-field">
@@ -206,9 +212,35 @@
     const profErr = container.querySelector('#setProfNameError');
     const profPreview = container.querySelector('#setAvatarPreview');
     const profDisplay = container.querySelector('#setProfileNameDisplay');
+    global.StudyBloomAvatars?.bindImageFallback(container);
+
+    container.querySelector('#setChangeAvatarBtn')?.addEventListener('click', () => app.openProfileModal());
+    container.querySelector('#setRemovePhotoBtn')?.addEventListener('click', async () => {
+      const ok = await U.confirmDialog({
+        title: 'Remove uploaded photo?',
+        message: 'Your avatar will switch back to your previously selected built-in or initials avatar.',
+        confirmText: 'Remove Photo'
+      });
+      if (!ok) return;
+      await global.StudyBloomAvatars?.removeStoredPhoto();
+      const fbId = state.profile.fallbackAvatarId || global.StudyBloomAvatars?.DEFAULT_AVATAR_ID || 'init_terracotta';
+      const fbItem = global.StudyBloomAvatars?.getAvatarById(fbId);
+      Storage.saveProfilePreferences(state, {
+        avatarType: fbItem?.type || 'initials',
+        avatarId: fbId,
+        fallbackAvatarId: fbId,
+        customPhotoRef: null
+      });
+      app.commit();
+      U.showToast('Profile photo removed.', 'info');
+    });
+
     profInput?.addEventListener('input', () => {
       const liveVal = profInput.value.trim();
-      if (profPreview) profPreview.innerHTML = U.renderAvatarHtml({ name: liveVal || p.name });
+      if (profPreview) {
+        profPreview.innerHTML = U.renderAvatarHtml({ ...p, name: liveVal || p.name });
+        global.StudyBloomAvatars?.bindImageFallback(profPreview);
+      }
       if (profDisplay) profDisplay.textContent = liveVal || p.name || 'Student';
       if (profErr && !profErr.hidden && Storage.validateProfileName(profInput.value).valid) {
         profErr.hidden = true;
@@ -375,6 +407,7 @@
       });
       if (!ok) return;
       Storage.clearStudyBloomKeys();
+      await global.StudyBloomAvatars?.removeStoredPhoto();
       const fresh = Storage.createEmptyState({
         theme: state.settings.theme,
         onboarded: false

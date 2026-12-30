@@ -139,6 +139,9 @@
   }
 
   function renderAvatarHtml(profile) {
+    if (global.StudyBloomAvatars && typeof global.StudyBloomAvatars.renderProfileHtml === 'function') {
+      return global.StudyBloomAvatars.renderProfileHtml(profile);
+    }
     const initials = escapeHtml(getInitials(profile?.name));
     return `<span style="width:100%;height:100%;display:grid;place-items:center;background:var(--terracotta);color:var(--warm-white);font-family:var(--font-serif);font-weight:700;font-size:0.85rem;letter-spacing:0.02em;" aria-hidden="true">${initials}</span>`;
   }

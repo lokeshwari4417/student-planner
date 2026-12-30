@@ -118,18 +118,52 @@
     if (!check.valid) return { ok: false, name: '', error: check.error };
     const now = new Date().toISOString();
     if (!state.profile || typeof state.profile !== 'object' || Array.isArray(state.profile)) {
-      state.profile = { name: check.name, createdAt: now, updatedAt: now, avatar: 'initials' };
+      state.profile = {
+        name: check.name,
+        createdAt: now,
+        updatedAt: now,
+        avatar: 'initials',
+        avatarType: 'initials',
+        avatarId: 'init_terracotta',
+        fallbackAvatarId: 'init_terracotta',
+        customPhotoRef: null
+      };
     } else {
       state.profile.name = check.name;
       if (typeof state.profile.createdAt !== 'string' || Number.isNaN(new Date(state.profile.createdAt).getTime())) {
         state.profile.createdAt = now;
       }
       state.profile.updatedAt = now;
-      if (!state.profile.avatar) state.profile.avatar = 'initials';
+      if (!state.profile.avatarType) state.profile.avatarType = 'initials';
+      if (!state.profile.avatarId) state.profile.avatarId = 'init_terracotta';
+      if (!state.profile.fallbackAvatarId) state.profile.fallbackAvatarId = state.profile.avatarId;
     }
     if (!state.meta || typeof state.meta !== 'object') state.meta = {};
     state.meta.onboarded = true;
     return { ok: true, name: check.name, error: null };
+  }
+
+  function saveProfilePreferences(state, prefs = {}) {
+    if (!state || typeof state !== 'object') return { ok: false, error: 'Invalid state.' };
+    let nameResult = null;
+    if (prefs.name !== undefined) {
+      nameResult = saveProfileName(state, prefs.name);
+      if (!nameResult.ok) return nameResult;
+    } else if (!state.profile || typeof state.profile !== 'object') {
+      return { ok: false, error: 'Profile not initialized.' };
+    } else {
+      state.profile.updatedAt = new Date().toISOString();
+    }
+
+    const validTypes = ['builtin', 'initials', 'photo'];
+    if (validTypes.includes(prefs.avatarType)) state.profile.avatarType = prefs.avatarType;
+    if (typeof prefs.avatarId === 'string' && prefs.avatarId.trim()) state.profile.avatarId = prefs.avatarId.trim();
+    if (typeof prefs.fallbackAvatarId === 'string' && prefs.fallbackAvatarId.trim()) state.profile.fallbackAvatarId = prefs.fallbackAvatarId.trim();
+    if (prefs.customPhotoRef === null || typeof prefs.customPhotoRef === 'string') {
+      state.profile.customPhotoRef = prefs.customPhotoRef;
+    }
+    state.profile.avatar = state.profile.avatarType === 'photo' ? 'photo' : state.profile.avatarId;
+    return { ok: true, name: state.profile.name, profile: state.profile, error: null };
   }
 
   function createEmptyState(overrides = {}) {
@@ -154,7 +188,11 @@
         major: overrides.major || '',
         year: overrides.year || '',
         motto: overrides.motto || 'Plan Better. Study Smarter. Grow Every Day.',
-        avatar: overrides.avatar || 'initials'
+        avatar: overrides.avatar || 'init_terracotta',
+        avatarType: overrides.avatarType || 'initials',
+        avatarId: overrides.avatarId || 'init_terracotta',
+        fallbackAvatarId: overrides.fallbackAvatarId || 'init_terracotta',
+        customPhotoRef: overrides.customPhotoRef || null
       },
       settings: {
         theme: overrides.theme === 'dark' ? 'dark' : 'light',
@@ -368,7 +406,11 @@
         major: rawProfileOk && typeof raw.profile.major === 'string' ? raw.profile.major.trim().slice(0, 80) : '',
         year: rawProfileOk && typeof raw.profile.year === 'string' ? raw.profile.year.trim().slice(0, 40) : '',
         motto: rawProfileOk && typeof raw.profile.motto === 'string' ? raw.profile.motto.trim().slice(0, 160) : '',
-        avatar: rawProfileOk && typeof raw.profile.avatar === 'string' ? raw.profile.avatar : 'initials'
+        avatar: rawProfileOk && typeof raw.profile.avatar === 'string' ? raw.profile.avatar : 'init_terracotta',
+        avatarType: rawProfileOk && ['builtin', 'initials', 'photo'].includes(raw.profile.avatarType) ? raw.profile.avatarType : 'initials',
+        avatarId: rawProfileOk && typeof raw.profile.avatarId === 'string' && raw.profile.avatarId.trim() ? raw.profile.avatarId.trim() : 'init_terracotta',
+        fallbackAvatarId: rawProfileOk && typeof raw.profile.fallbackAvatarId === 'string' && raw.profile.fallbackAvatarId.trim() ? raw.profile.fallbackAvatarId.trim() : 'init_terracotta',
+        customPhotoRef: rawProfileOk && typeof raw.profile.customPhotoRef === 'string' && raw.profile.customPhotoRef ? raw.profile.customPhotoRef : null
       },
       settings: {
         theme: raw.settings.theme === 'dark' ? 'dark' : 'light',
@@ -709,6 +751,7 @@
     validateProfileName,
     hasValidProfile,
     saveProfileName,
+    saveProfilePreferences,
     createEmptyState,
     validateImportedData,
     mergeImportedData,

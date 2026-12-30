@@ -252,7 +252,10 @@
       const avatarEl = document.getElementById('sidebarAvatar');
       if (nameEl) nameEl.textContent = this.state.profile.name || 'Student';
       if (subEl) subEl.textContent = 'Edit Profile';
-      if (avatarEl) avatarEl.innerHTML = U.renderAvatarHtml(this.state.profile);
+      if (avatarEl) {
+        avatarEl.innerHTML = U.renderAvatarHtml(this.state.profile);
+        global.StudyBloomAvatars?.bindImageFallback(avatarEl);
+      }
 
       // Streak pill
       const streakEl = document.getElementById('topbarStreakCount');
@@ -324,35 +327,44 @@
 
     openProfileModal() {
       const p = this.state.profile;
+      const Avatars = global.StudyBloomAvatars;
+      let picker = null;
+
       U.openModal({
         title: 'Edit Profile',
-        subtitle: 'Update your display name. Saved locally in this browser only.',
+        subtitle: 'Change your display name, pick an avatar, or upload a private photo.',
         contentHtml: `
           <form id="quickProfileForm" novalidate>
-            <div class="profile-edit-preview">
-              <span class="avatar-ring avatar-ring-lg" id="qpAvatarPreview">${U.renderAvatarHtml(p)}</span>
-              <span class="muted" style="font-size:0.8125rem;">Your avatar updates automatically from your initials.</span>
-            </div>
-            <div class="form-field">
+            <div class="form-field" style="margin-bottom:14px;">
               <label class="form-label" for="qpName">Display name</label>
               <input class="input" id="qpName" type="text" maxlength="${Storage.MAX_PROFILE_NAME_LENGTH}" placeholder="Enter your name" autocomplete="given-name" required value="${U.escapeHtml(p.name)}" />
               <p class="form-error" id="qpNameError" role="alert" hidden></p>
             </div>
+            <div id="qpAvatarPicker"></div>
             <div class="form-actions">
               <button type="button" class="btn btn-ghost" id="qpCancel">Cancel</button>
-              <button type="submit" class="btn btn-primary" id="qpSaveBtn">Save Name</button>
+              <button type="submit" class="btn btn-primary" id="qpSaveBtn">Save Profile</button>
             </div>
           </form>
         `,
         onMount(bodyEl, close) {
           const input = bodyEl.querySelector('#qpName');
           const errEl = bodyEl.querySelector('#qpNameError');
-          const preview = bodyEl.querySelector('#qpAvatarPreview');
+          const pickerHost = bodyEl.querySelector('#qpAvatarPicker');
           const saveBtn = bodyEl.querySelector('#qpSaveBtn');
           let submitting = false;
 
+          if (Avatars && pickerHost) {
+            picker = Avatars.mountPicker(pickerHost, {
+              initialName: p.name,
+              initialType: p.avatarType || 'initials',
+              initialId: p.avatarId || Avatars.DEFAULT_AVATAR_ID,
+              fallbackId: p.fallbackAvatarId || p.avatarId || Avatars.DEFAULT_AVATAR_ID
+            });
+          }
+
           input?.addEventListener('input', () => {
-            if (preview) preview.innerHTML = U.renderAvatarHtml({ name: input.value.trim() || p.name });
+            picker?.setName(input.value);
             if (errEl && !errEl.hidden) {
               const live = Storage.validateProfileName(input.value);
               if (live.valid) { errEl.hidden = true; errEl.textContent = ''; }
@@ -360,21 +372,44 @@
           });
 
           bodyEl.querySelector('#qpCancel').addEventListener('click', close);
-          bodyEl.querySelector('#quickProfileForm').addEventListener('submit', (e) => {
+          bodyEl.querySelector('#quickProfileForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (submitting) return;
-            const res = Storage.saveProfileName(app.state, input.value);
-            if (!res.ok) {
-              if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+            const nameCheck = Storage.validateProfileName(input.value);
+            if (!nameCheck.valid) {
+              if (errEl) { errEl.textContent = nameCheck.error; errEl.hidden = false; }
               input?.focus();
               return;
             }
             submitting = true;
             if (saveBtn) saveBtn.disabled = true;
-            const saved = app.commit();
-            close();
-            if (saved) U.showToast(`Profile updated — welcome back, ${res.name}!`, 'success');
+
+            try {
+              const avatarChoice = picker ? await picker.commitSelection() : {};
+              const res = Storage.saveProfilePreferences(app.state, {
+                name: nameCheck.name,
+                ...avatarChoice
+              });
+              if (!res.ok) {
+                if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+                submitting = false;
+                if (saveBtn) saveBtn.disabled = false;
+                return;
+              }
+              const saved = app.commit();
+              close();
+              if (saved) U.showToast(`Profile updated — welcome back, ${res.name}!`, 'success');
+            } catch (err) {
+              U.showToast(err?.message || 'Could not save profile changes.', 'error');
+              submitting = false;
+              if (saveBtn) saveBtn.disabled = false;
+            }
           });
+
+          return () => {
+            picker?.cleanup();
+            picker = null;
+          };
         }
       });
     },
@@ -456,8 +491,10 @@
       const fab = document.getElementById('mobileFabBtn');
       const nameInput = document.getElementById('welcomeNameInput');
       const errEl = document.getElementById('welcomeNameError');
+      const pickerHost = document.getElementById('welcomeAvatarPicker');
       const submitBtn = document.getElementById('welcomeSubmitBtn');
       const form = document.getElementById('welcomeForm');
+      const Avatars = global.StudyBloomAvatars;
       if (!backdrop || !nameInput || !form || !backdrop.hidden) return;
 
       // Gate main dashboard until a valid name is saved
@@ -471,7 +508,17 @@
       if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
       if (submitBtn) submitBtn.disabled = false;
 
+      const picker = (Avatars && pickerHost)
+        ? Avatars.mountPicker(pickerHost, {
+            initialName: '',
+            initialType: this.state.profile?.avatarType || 'initials',
+            initialId: this.state.profile?.avatarId || Avatars.DEFAULT_AVATAR_ID,
+            fallbackId: this.state.profile?.fallbackAvatarId || Avatars.DEFAULT_AVATAR_ID
+          })
+        : null;
+
       const closeWelcome = () => {
+        picker?.cleanup();
         if (shell) {
           shell.hidden = false;
           shell.removeAttribute('aria-hidden');
@@ -486,6 +533,7 @@
       };
 
       nameInput.oninput = () => {
+        picker?.setName(nameInput.value);
         if (errEl && !errEl.hidden) {
           const live = Storage.validateProfileName(nameInput.value);
           if (live.valid) { errEl.hidden = true; errEl.textContent = ''; }
@@ -493,13 +541,13 @@
       };
 
       let submitting = false;
-      form.onsubmit = (e) => {
+      form.onsubmit = async (e) => {
         e.preventDefault();
         if (submitting) return;
-        const result = Storage.saveProfileName(this.state, nameInput.value);
-        if (!result.ok) {
+        const nameCheck = Storage.validateProfileName(nameInput.value);
+        if (!nameCheck.valid) {
           if (errEl) {
-            errEl.textContent = result.error;
+            errEl.textContent = nameCheck.error;
             errEl.hidden = false;
           }
           nameInput.focus();
@@ -508,10 +556,27 @@
         submitting = true;
         if (submitBtn) submitBtn.disabled = true;
 
-        const saved = this.commit();
-        closeWelcome();
-        if (saved) {
-          U.showToast(`Welcome to StudyBloom, ${result.name}!`, 'success');
+        try {
+          const avatarChoice = picker ? await picker.commitSelection() : {};
+          const result = Storage.saveProfilePreferences(this.state, {
+            name: nameCheck.name,
+            ...avatarChoice
+          });
+          if (!result.ok) {
+            if (errEl) { errEl.textContent = result.error; errEl.hidden = false; }
+            submitting = false;
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+          const saved = this.commit();
+          closeWelcome();
+          if (saved) {
+            U.showToast(`Welcome to StudyBloom, ${result.name}!`, 'success');
+          }
+        } catch (err) {
+          U.showToast(err?.message || 'Could not save your avatar. Please try again.', 'error');
+          submitting = false;
+          if (submitBtn) submitBtn.disabled = false;
         }
       };
 
@@ -540,6 +605,14 @@
         U.showToast(`Removed ${this.storageStatus.legacyCleanedCount} old sample record(s) from saved history. Your own data was preserved.`, 'info', 5400);
       } else if (this.storageStatus?.dedupedCount > 0) {
         U.showToast(`Removed ${this.storageStatus.dedupedCount} exact duplicate ID record(s) from saved storage.`, 'info', 4800);
+      }
+
+      // Preload custom profile photo from IndexedDB asynchronously without blocking startup
+      if (global.StudyBloomAvatars && typeof global.StudyBloomAvatars.preloadPhoto === 'function') {
+        global.StudyBloomAvatars.preloadPhoto().then(() => {
+          this.updateChrome();
+          if (this.currentView === 'settings') this.renderCurrentView();
+        }).catch(() => {});
       }
 
       // Sidebar & header nav bindings
