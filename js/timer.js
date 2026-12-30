@@ -30,11 +30,34 @@
     lastCompletedSessionToken: null,
     lastClockText: '',
     lastPlayKey: '',
-    lastRunningState: null
+    lastRunningState: null,
+    lastActiveLabel: ''
   };
+  let subjectPickerDocBound = false;
 
   function isFocusMode(mode) {
     return mode === 'focus' || mode === 'custom';
+  }
+
+  function getSelectedSubject(state) {
+    return timer.subjectId ? U.getSubject(state, timer.subjectId) : null;
+  }
+
+  function getActiveSessionLabel(state) {
+    if (timer.mode === 'short') return 'Short Break';
+    if (timer.mode === 'long') return 'Long Break';
+    const subj = getSelectedSubject(state);
+    if (subj) {
+      return timer.mode === 'custom' ? `${subj.name} · Custom Focus` : `${subj.name} Focus Session`;
+    }
+    return timer.mode === 'custom' ? 'Custom Focus · General Focus' : 'General Focus';
+  }
+
+  function emitSubjectMotion(eventName, detail = {}) {
+    if (typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
+    try {
+      document.dispatchEvent(new CustomEvent(eventName, { detail }));
+    } catch (e) {}
   }
 
   function getModeMinutes(state, mode) {
@@ -80,10 +103,118 @@
   function updateDocumentTitleAndDot() {
     const dot = document.getElementById('navTimerDot');
     if (dot && dot.hidden === timer.running) dot.hidden = !timer.running;
+    const state = timer.appRef?.state;
+    const subj = state && isFocusMode(timer.mode) ? getSelectedSubject(state) : null;
     const nextTitle = timer.running
-      ? `${formatClock(timer.remainingSec)} · StudyBloom`
+      ? (subj ? `${formatClock(timer.remainingSec)} · ${subj.name} · StudyBloom` : `${formatClock(timer.remainingSec)} · StudyBloom`)
       : 'StudyBloom App — Student Study Workspace';
     if (document.title !== nextTitle) document.title = nextTitle;
+  }
+
+  function syncActiveSessionUI(state, force = false) {
+    const pill = document.getElementById('timerActiveSessionPill');
+    const dot = document.getElementById('timerActiveSessionDot');
+    const txt = document.getElementById('timerActiveSessionText');
+    const label = getActiveSessionLabel(state);
+    const subj = getSelectedSubject(state);
+    const focus = isFocusMode(timer.mode);
+    const accent = focus ? (subj?.color || '#C97961') : '#4F6E42';
+
+    if (pill && (force || timer.lastActiveLabel !== label)) {
+      pill.classList.toggle('has-subject', Boolean(focus && subj));
+      pill.classList.toggle('is-break', !focus);
+      if (pill.style && typeof pill.style.setProperty === 'function') {
+        pill.style.setProperty('--subj-color', accent);
+      }
+      if (dot && dot.style) dot.style.background = accent;
+      if (txt) txt.textContent = label;
+      timer.lastActiveLabel = label;
+    }
+  }
+
+  function syncSubjectPickerUI(state, emitHighlight = false) {
+    const subj = getSelectedSubject(state);
+    const accent = subj?.color || '#C97961';
+    const focus = isFocusMode(timer.mode);
+    const trigger = document.getElementById('timerSubjectTrigger');
+    const triggerDot = document.getElementById('timerSubjectTriggerDot');
+    const triggerName = document.getElementById('timerSubjectTriggerName');
+    const triggerTag = document.getElementById('timerSubjectTriggerTag');
+    const sel = document.getElementById('timerSubjectSel');
+    const menu = document.getElementById('timerSubjectMenu');
+
+    if (sel) sel.value = subj ? subj.id : '';
+    if (trigger) {
+      trigger.classList.toggle('has-subject', Boolean(subj));
+      if (trigger.style && typeof trigger.style.setProperty === 'function') {
+        trigger.style.setProperty('--subj-color', accent);
+      }
+      trigger.setAttribute('aria-label', `Study subject: ${subj ? subj.name : 'General Focus'}`);
+    }
+    if (triggerDot && triggerDot.style) triggerDot.style.background = accent;
+    if (triggerName) triggerName.textContent = subj ? subj.name : 'General Focus';
+    if (triggerTag) {
+      triggerTag.textContent = subj ? (focus ? 'Selected' : 'Next focus') : 'Default';
+      triggerTag.classList.toggle('is-active', Boolean(subj));
+    }
+    if (menu && typeof menu.querySelectorAll === 'function') {
+      menu.querySelectorAll('[data-tmr-subj-opt]').forEach((opt) => {
+        const val = opt.dataset?.tmrSubjOpt || '';
+        const isSel = val === (subj ? subj.id : '');
+        opt.classList?.toggle('is-selected', isSel);
+        opt.setAttribute?.('aria-selected', String(isSel));
+      });
+    }
+    syncActiveSessionUI(state, true);
+    updateDocumentTitleAndDot();
+    if (emitHighlight) {
+      emitSubjectMotion('sb:timer-subject-change', { hasSubject: Boolean(subj) });
+    }
+  }
+
+  function setSubjectMenuOpen(open, focusSelected = false) {
+    const picker = document.querySelector?.('.timer-subject-picker');
+    const trigger = document.getElementById('timerSubjectTrigger');
+    const menu = document.getElementById('timerSubjectMenu');
+    if (!trigger || !menu) return;
+    const next = Boolean(open);
+    const wasOpen = !menu.hidden;
+    menu.hidden = !next;
+    trigger.setAttribute('aria-expanded', String(next));
+    picker?.classList?.toggle('is-open', next);
+    if (next && !wasOpen) {
+      emitSubjectMotion('sb:timer-subject-menu', { open: true });
+      if (focusSelected && typeof menu.querySelector === 'function') {
+        const activeOpt = menu.querySelector('.timer-subject-option.is-selected') || menu.querySelector('[data-tmr-subj-opt]');
+        if (activeOpt && typeof activeOpt.focus === 'function') activeOpt.focus();
+      }
+    }
+  }
+
+  function bindSubjectPickerGlobals() {
+    if (subjectPickerDocBound || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    subjectPickerDocBound = true;
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('timerSubjectMenu');
+      if (!menu || menu.hidden) return;
+      const inPicker = e.target?.closest?.('.timer-subject-picker');
+      if (!inPicker) setSubjectMenuOpen(false);
+    });
+  }
+
+  function selectSubject(app, rawSubjectId, opts = {}) {
+    const state = app.state;
+    const valid = rawSubjectId ? U.getSubject(state, rawSubjectId) : null;
+    timer.subjectId = valid ? valid.id : '';
+    saveSnapshot();
+    syncSubjectPickerUI(state, opts.animate !== false);
+    if (opts.closeMenu) {
+      setSubjectMenuOpen(false);
+      if (opts.restoreFocus) {
+        const trigger = document.getElementById('timerSubjectTrigger');
+        trigger?.focus?.();
+      }
+    }
   }
 
   function updateRingDOM(force = false) {
@@ -92,8 +223,9 @@
     const playBtn = document.getElementById('timerPlayPauseBtn');
     const stageEl = document.querySelector('.timer-stage');
     const clockText = formatClock(timer.remainingSec);
+    const runningChanged = timer.lastRunningState !== timer.running;
 
-    if (stageEl && (force || timer.lastRunningState !== timer.running)) {
+    if (stageEl && (force || runningChanged)) {
       stageEl.classList.toggle('is-running', timer.running);
       timer.lastRunningState = timer.running;
     }
@@ -120,7 +252,10 @@
         timer.lastPlayKey = playKey;
       }
     }
-    if (force || timer.lastClockText !== clockText) {
+    if (force) {
+      syncActiveSessionUI(timer.appRef?.state, true);
+    }
+    if (force || runningChanged || timer.lastClockText !== clockText) {
       timer.lastClockText = clockText;
       updateDocumentTitleAndDot();
     }
@@ -240,6 +375,7 @@
           durationSeconds: finishedDurationSec,
           durationMinutes: finishedDurationSec / 60,
           subjectId: validSubj ? validSubj.id : '',
+          subjectName: validSubj ? validSubj.name : '',
           studyDate,
           date: studyDate,
           note: validSubj ? `Focus session · ${validSubj.name}` : 'Focus session',
@@ -407,7 +543,11 @@
     const state = app.state;
     if (timer.subjectId && !U.getSubject(state, timer.subjectId)) {
       timer.subjectId = '';
+      saveSnapshot();
     }
+    const selectedSubj = getSelectedSubject(state);
+    const activeAccent = isFocusMode(timer.mode) ? (selectedSubj?.color || '#C97961') : '#4F6E42';
+    const activeSessionLabel = getActiveSessionLabel(state);
 
     const todayStr = localDateStr();
     const seen = new Set();
@@ -450,6 +590,11 @@
             <button type="button" class="seg-btn ${timer.mode === 'long' ? 'active' : ''}" data-tmr-mode="long">Long (${state.settings.timer.longBreakMinutes}m)</button>
           </div>
 
+          <div class="timer-active-session ${isFocusMode(timer.mode) && selectedSubj ? 'has-subject' : ''} ${!isFocusMode(timer.mode) ? 'is-break' : ''}" id="timerActiveSessionPill" style="--subj-color:${activeAccent};" aria-live="polite">
+            <span class="timer-active-session-dot" id="timerActiveSessionDot" style="background:${activeAccent};" aria-hidden="true"></span>
+            <span class="timer-active-session-text" id="timerActiveSessionText">${U.escapeHtml(activeSessionLabel)}</span>
+          </div>
+
           <div class="timer-ring-wrap circular-ring">
             <svg width="252" height="252" viewBox="0 0 252 252" aria-hidden="true">
               <circle class="ring-bg" cx="126" cy="126" r="${RING_RADIUS}" stroke-width="12"></circle>
@@ -465,11 +610,38 @@
           </div>
 
           <div class="timer-subject-row">
-            <label class="form-label" for="timerSubjectSel" style="margin:0;">Subject:</label>
-            <select class="select" id="timerSubjectSel" style="max-width:240px;">
-              <option value="">General Focus</option>
-              ${state.subjects.map((s) => `<option value="${s.id}" ${timer.subjectId === s.id ? 'selected' : ''}>${U.escapeHtml(s.name)}</option>`).join('')}
-            </select>
+            <label class="timer-subject-label" for="timerSubjectSel">Study Subject</label>
+            <div class="timer-subject-picker">
+              <button type="button" class="timer-subject-trigger ${selectedSubj ? 'has-subject' : ''}" id="timerSubjectTrigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="timerSubjectMenu" aria-label="Study subject: ${U.escapeHtml(selectedSubj ? selectedSubj.name : 'General Focus')}" style="--subj-color:${selectedSubj?.color || '#C97961'};">
+                <span class="timer-subject-dot" id="timerSubjectTriggerDot" style="background:${selectedSubj?.color || '#C97961'};" aria-hidden="true"></span>
+                <span class="timer-subject-trigger-name" id="timerSubjectTriggerName">${U.escapeHtml(selectedSubj ? selectedSubj.name : 'General Focus')}</span>
+                <span class="timer-subject-tag ${selectedSubj ? 'is-active' : ''}" id="timerSubjectTriggerTag">${selectedSubj ? (isFocusMode(timer.mode) ? 'Selected' : 'Next focus') : 'Default'}</span>
+                <span class="timer-subject-chevron" aria-hidden="true"><i data-lucide="chevron-down"></i></span>
+              </button>
+              <div class="timer-subject-menu" id="timerSubjectMenu" role="listbox" aria-label="Select a study subject" hidden>
+                <button type="button" class="timer-subject-option ${!selectedSubj ? 'is-selected' : ''}" role="option" data-tmr-subj-opt="" aria-selected="${!selectedSubj ? 'true' : 'false'}" style="--subj-color:#C97961;">
+                  <span class="timer-subject-dot" style="background:#C97961;" aria-hidden="true"></span>
+                  <span class="timer-subject-option-name">General Focus</span>
+                  <span class="timer-subject-option-meta">Default</span>
+                  <span class="timer-subject-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                </button>
+                ${state.subjects.map((s) => {
+                  const isSel = selectedSubj?.id === s.id;
+                  return `
+                    <button type="button" class="timer-subject-option ${isSel ? 'is-selected' : ''}" role="option" data-tmr-subj-opt="${U.escapeHtml(s.id)}" aria-selected="${isSel ? 'true' : 'false'}" style="--subj-color:${s.color};">
+                      <span class="timer-subject-dot" style="background:${s.color};" aria-hidden="true"></span>
+                      <span class="timer-subject-option-name">${U.escapeHtml(s.name)}</span>
+                      <span class="timer-subject-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <select class="timer-subject-native-sync" id="timerSubjectSel" tabindex="-1" aria-hidden="true">
+                <option value="">General Focus</option>
+                ${state.subjects.map((s) => `<option value="${U.escapeHtml(s.id)}" ${timer.subjectId === s.id ? 'selected' : ''}>${U.escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            ${state.subjects.length === 0 ? `<p class="timer-subject-empty">No subjects yet. Add a subject to start tracking your study sessions.</p>` : ''}
           </div>
 
           <div class="timer-controls">
@@ -519,11 +691,13 @@
             ${recentLogs.length
               ? `<div class="item-list">${recentLogs.map((h) => {
                   const subj = U.getSubject(state, h.subjectId);
+                  const displayName = subj ? subj.name : (h.subjectName ? `${h.subjectName} (removed)` : 'General Focus');
+                  const dotColor = subj ? subj.color : (h.subjectName ? 'var(--text-muted)' : '#C97961');
                   return `
                     <div class="session-row" style="padding:10px 12px;">
-                      <span class="subj-dot" style="background:${subj?.color || '#C97961'};"></span>
+                      <span class="subj-dot" style="background:${dotColor};"></span>
                       <div class="item-body">
-                        <div class="item-title" style="font-size:0.875rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
+                        <div class="item-title" style="font-size:0.875rem;">${U.escapeHtml(displayName)}</div>
                         <div class="item-meta">${U.formatReadableDate(h._date)} · ${U.escapeHtml(formatDurationExact(h._secs))}</div>
                       </div>
                       <span class="chip chip-done">+${U.formatHoursMinutes(h._secs / 60)}</span>
@@ -541,9 +715,51 @@
       b.addEventListener('click', () => setMode(app, b.dataset.tmrMode));
     });
     container.querySelector('#timerSubjectSel')?.addEventListener('change', (e) => {
-      timer.subjectId = e.target.value;
-      saveSnapshot();
+      selectSubject(app, e.target.value, { animate: true });
     });
+    const triggerEl = container.querySelector('#timerSubjectTrigger');
+    const menuEl = container.querySelector('#timerSubjectMenu');
+    triggerEl?.addEventListener('click', () => {
+      setSubjectMenuOpen(menuEl ? menuEl.hidden : false, false);
+    });
+    triggerEl?.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'].includes(e.key)) {
+        e.stopPropagation();
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setSubjectMenuOpen(true, true);
+      } else if (e.key === 'Escape') {
+        setSubjectMenuOpen(false);
+      }
+    });
+    menuEl?.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'].includes(e.key)) {
+        e.stopPropagation();
+      }
+      const opts = Array.from(menuEl.querySelectorAll?.('[data-tmr-subj-opt]') || []);
+      const idx = opts.indexOf(document.activeElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSubjectMenuOpen(false);
+        triggerEl?.focus?.();
+      } else if (e.key === 'ArrowDown' && opts.length) {
+        e.preventDefault();
+        opts[(idx + 1) % opts.length]?.focus?.();
+      } else if (e.key === 'ArrowUp' && opts.length) {
+        e.preventDefault();
+        opts[(idx - 1 + opts.length) % opts.length]?.focus?.();
+      } else if ((e.key === 'Enter' || e.key === ' ') && idx >= 0) {
+        e.preventDefault();
+        selectSubject(app, opts[idx].dataset.tmrSubjOpt || '', { closeMenu: true, restoreFocus: true });
+      }
+    });
+    container.querySelectorAll('[data-tmr-subj-opt]').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        selectSubject(app, opt.dataset.tmrSubjOpt || '', { closeMenu: true, restoreFocus: true });
+      });
+    });
+    bindSubjectPickerGlobals();
     container.querySelector('#timerPlayPauseBtn')?.addEventListener('click', () => togglePlayPause(app));
     container.querySelector('#timerResetBtn')?.addEventListener('click', () => resetTimer(state));
     container.querySelector('#timerSoundBtn')?.addEventListener('click', () => {
@@ -566,6 +782,7 @@
     // Reset cached DOM keys because container innerHTML was freshly rendered
     timer.lastClockText = formatClock(timer.remainingSec);
     timer.lastRunningState = timer.running;
+    timer.lastActiveLabel = activeSessionLabel;
     timer.lastPlayKey = `${timer.running ? 'pause' : 'play'}:${timer.running ? 'Pause' : (timer.remainingSec < timer.durationSec ? 'Resume' : startLabel)}`;
     updateDocumentTitleAndDot();
     U.refreshIcons(container);

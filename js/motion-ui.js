@@ -441,6 +441,24 @@
         });
       }
     });
+
+    // 6. Focus Timer subject selector & active subject pill micro-animations
+    document.addEventListener('sb:timer-subject-menu', () => {
+      if (isReduced()) return;
+      const menu = document.getElementById('timerSubjectMenu');
+      if (menu && !menu.hidden) {
+        runAnim(menu, { opacity: [0, 1], y: [-6, 0], scale: [0.98, 1] }, { duration: 0.18, ease: EASE_OUT });
+      }
+    });
+    document.addEventListener('sb:timer-subject-change', () => {
+      if (isReduced()) return;
+      const trigger = document.getElementById('timerSubjectTrigger');
+      const dot = document.getElementById('timerSubjectTriggerDot');
+      const pill = document.getElementById('timerActiveSessionPill');
+      if (trigger) runAnim(trigger, { scale: [0.97, 1.018, 1] }, { duration: 0.22, ease: EASE_OUT });
+      if (dot) runAnim(dot, { scale: [0.8, 1.2, 1] }, { duration: 0.26, ease: EASE_OUT });
+      if (pill) runAnim(pill, { opacity: [0.35, 1], y: [4, 0], scale: [0.97, 1] }, { duration: 0.22, ease: EASE_OUT });
+    });
   }
 
   function initInteractions() {

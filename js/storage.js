@@ -377,6 +377,7 @@
             mode: safeType,
             status: safeStatus,
             subjectId: h.subjectId && subjectIds.has(h.subjectId) ? h.subjectId : '',
+            ...(typeof h.subjectName === 'string' && h.subjectName.trim() ? { subjectName: h.subjectName.trim().slice(0, 60) } : {}),
             startedAt: safeStarted,
             completedAt: typeof h.completedAt === 'string' ? h.completedAt : now,
             durationSeconds,
