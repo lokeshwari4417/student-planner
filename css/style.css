@@ -179,10 +179,9 @@ body {
   min-height: 100vh;
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(ellipse 60% 45% at 88% 4%, rgba(255, 214, 194, 0.30), transparent 68%),
-    radial-gradient(ellipse 50% 40% at 14% 96%, rgba(243, 221, 166, 0.24), transparent 65%),
-    radial-gradient(ellipse 40% 35% at 48% 50%, rgba(184, 201, 173, 0.10), transparent 70%);
-  background-attachment: fixed;
+    radial-gradient(ellipse 60% 45% at 88% 4%, rgba(255, 214, 194, 0.28), transparent 68%),
+    radial-gradient(ellipse 50% 40% at 14% 96%, rgba(243, 221, 166, 0.22), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 48% 50%, rgba(184, 201, 173, 0.09), transparent 70%);
   color: var(--text-body);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
@@ -193,6 +192,7 @@ body {
   overflow-x: clip;
   transition: background-color var(--t-med) ease, color var(--t-med) ease;
 }
+body.scroll-lock { overflow: hidden; }
 html[data-theme="dark"] body {
   background-image:
     radial-gradient(ellipse 55% 42% at 85% 6%, rgba(201, 121, 97, 0.10), transparent 68%),
@@ -220,6 +220,10 @@ button, input, select, textarea {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
+}
+
+button, a, select, input[type="checkbox"], input[type="radio"] {
+  touch-action: manipulation;
 }
 
 button {
@@ -252,23 +256,40 @@ img, svg { display: block; }
   background-clip: content-box;
 }
 
-/* Subtle Static Warm Ambient Washes */
+/* Subtle Static Warm Ambient Washes (zero GPU blur filter cost on mobile) */
 .ambient-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  contain: strict;
 }
 .ambient-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.20;
+  opacity: 1;
 }
-html[data-theme="dark"] .ambient-blob { opacity: 0.10; }
-.blob-peach { width: 380px; height: 380px; background: var(--peach); top: -120px; right: 6%; }
-.blob-butter { width: 300px; height: 300px; background: var(--butter); bottom: 2%; left: 14%; }
+.blob-peach {
+  width: 520px;
+  height: 520px;
+  top: -190px;
+  right: 2%;
+  background: radial-gradient(circle, rgba(255, 214, 194, 0.28) 0%, rgba(255, 214, 194, 0) 68%);
+}
+.blob-butter {
+  width: 440px;
+  height: 440px;
+  bottom: -90px;
+  left: 10%;
+  background: radial-gradient(circle, rgba(243, 221, 166, 0.24) 0%, rgba(243, 221, 166, 0) 68%);
+}
+html[data-theme="dark"] .blob-peach {
+  background: radial-gradient(circle, rgba(201, 121, 97, 0.12) 0%, rgba(201, 121, 97, 0) 68%);
+}
+html[data-theme="dark"] .blob-butter {
+  background: radial-gradient(circle, rgba(243, 221, 166, 0.08) 0%, rgba(243, 221, 166, 0) 68%);
+}
 
 .confetti-canvas {
   position: fixed;

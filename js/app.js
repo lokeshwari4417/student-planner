@@ -130,6 +130,9 @@
       shell.classList.toggle('mobile-nav-open', open);
       overlay.classList.toggle('open', open);
       overlay.setAttribute('aria-hidden', String(!open));
+      if (document.body?.classList) {
+        document.body.classList.toggle('scroll-lock', Boolean(open));
+      }
     },
 
     updateSidebarQuote() {

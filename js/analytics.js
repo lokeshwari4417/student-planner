@@ -173,6 +173,9 @@
 
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isNarrow = window.innerWidth <= 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const animMs = isNarrow ? 280 : 720;
     const gridColor = isDark ? 'rgba(255,214,194,0.09)' : 'rgba(115,84,71,0.09)';
     const tickColor = isDark ? '#E6D4C6' : '#5B4B43';
     const numDays = period === 'weekly' ? 7 : 30;
@@ -213,7 +216,9 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduced ? false : { duration: 760, easing: 'easeOutQuart' },
+          devicePixelRatio: dpr,
+          resizeDelay: 120,
+          animation: reduced ? false : { duration: animMs, easing: 'easeOutQuart' },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -260,8 +265,10 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            devicePixelRatio: dpr,
+            resizeDelay: 120,
             cutout: '64%',
-            animation: reduced ? false : { duration: 800 },
+            animation: reduced ? false : { duration: animMs },
             plugins: {
               legend: {
                 position: 'bottom',
@@ -315,7 +322,9 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduced ? false : { duration: 760 },
+          devicePixelRatio: dpr,
+          resizeDelay: 120,
+          animation: reduced ? false : { duration: animMs },
           plugins: {
             legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 12, weight: '600' } } },
             tooltip: tooltipStyle
@@ -347,7 +356,9 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduced ? false : { duration: 760 },
+          devicePixelRatio: dpr,
+          resizeDelay: 120,
+          animation: reduced ? false : { duration: animMs },
           plugins: {
             legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 12, weight: '600' } } },
             tooltip: tooltipStyle

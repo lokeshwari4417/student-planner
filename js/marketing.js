@@ -63,17 +63,27 @@
     let running = false;
     let endAt = 0;
     let timerId = null;
+    let lastClock = '';
+    let lastLabel = '';
 
     const render = () => {
       const s = Math.max(0, Math.ceil(remaining));
       const m = String(Math.floor(s / 60)).padStart(2, '0');
       const sec = String(s % 60).padStart(2, '0');
-      clockEl.textContent = `${m}:${sec}`;
+      const clockText = `${m}:${sec}`;
+      if (clockText !== lastClock) {
+        lastClock = clockText;
+        clockEl.textContent = clockText;
+      }
       if (ringEl && circ) {
         ringEl.style.strokeDasharray = String(circ);
         ringEl.style.strokeDashoffset = String(circ * (1 - (1 - remaining / totalSec)));
       }
-      startBtn.textContent = running ? 'Pause' : (remaining < totalSec ? 'Resume' : 'Start Focus');
+      const nextLabel = running ? 'Pause' : (remaining < totalSec ? 'Resume' : 'Start Focus');
+      if (nextLabel !== lastLabel) {
+        lastLabel = nextLabel;
+        startBtn.textContent = nextLabel;
+      }
     };
 
     const stop = () => {
@@ -94,7 +104,7 @@
           remaining = Math.max(0, (endAt - Date.now()) / 1000);
           render();
           if (remaining <= 0) stop();
-        }, 250);
+        }, 500);
         render();
       }
     });

@@ -7,10 +7,13 @@
   'use strict';
 
   const M = global.Motion;
+  if (global.__sbMotionUiInit) return;
   const reducedQuery = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const fineHoverQuery = global.matchMedia ? global.matchMedia('(hover: hover) and (pointer: fine)') : null;
+  const compactQuery = global.matchMedia ? global.matchMedia('(max-width: 860px)') : null;
 
   if (!M || typeof M.animate !== 'function') return;
+  global.__sbMotionUiInit = true;
 
   const { animate, stagger, inView } = M;
   const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -21,6 +24,8 @@
   const activeAnims = new WeakMap();
   const inViewCleanups = [];
   let timerBreathAnim = null;
+  let observedTimerStage = null;
+  let timerStageObserver = null;
   let lastAnimatedView = null;
   let lastViewAnimTime = 0;
   let pendingSlideDir = 0; // -1 prev, +1 next, 0 none
@@ -29,6 +34,10 @@
 
   function isReduced() {
     return Boolean(reducedQuery && reducedQuery.matches);
+  }
+
+  function isCompact() {
+    return Boolean(compactQuery && compactQuery.matches);
   }
 
   function runAnim(el, keyframes, options) {
@@ -53,7 +62,14 @@
 
   function syncTimerBreathing(root = document) {
     const stage = root.querySelector ? root.querySelector('.timer-stage') : null;
-    const active = Boolean(stage && stage.classList.contains('is-running') && !stage.closest('[hidden]'));
+    const isTouchOrCompact = isCompact() || Boolean(fineHoverQuery && !fineHoverQuery.matches);
+    const active = Boolean(
+      stage &&
+      stage.classList.contains('is-running') &&
+      !stage.closest('[hidden]') &&
+      !document.hidden &&
+      !isTouchOrCompact
+    );
     if (!active || isReduced()) {
       stopTimerBreathing();
       return;
@@ -69,6 +85,19 @@
     } catch (e) {
       timerBreathAnim = null;
     }
+  }
+
+  function watchTimerStage() {
+    const stage = document.querySelector('#view-timer .timer-stage');
+    if (stage === observedTimerStage) return;
+    if (timerStageObserver) {
+      timerStageObserver.disconnect();
+      timerStageObserver = null;
+    }
+    observedTimerStage = stage;
+    if (!stage || typeof MutationObserver === 'undefined') return;
+    timerStageObserver = new MutationObserver(() => syncTimerBreathing());
+    timerStageObserver.observe(stage, { attributes: true, attributeFilter: ['class'] });
   }
 
   function cleanupInViewObservers() {
@@ -87,6 +116,14 @@
     if (e.matches) {
       stopTimerBreathing();
       cleanupInViewObservers();
+    } else {
+      syncTimerBreathing();
+    }
+  });
+  compactQuery?.addEventListener?.('change', () => syncTimerBreathing());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTimerBreathing();
     } else {
       syncTimerBreathing();
     }
@@ -142,14 +179,15 @@
 
   function animateStatCounters(root) {
     if (!root || isReduced() || typeof animate !== 'function') return;
+    const compact = isCompact();
     root.querySelectorAll('.stat-value').forEach((el, idx) => {
       const original = el.textContent.trim();
       const parsed = parseMetric(original);
       if (!parsed) return;
       try {
         animate(0, parsed.end, {
-          duration: 0.62,
-          delay: Math.min(idx * 0.055, 0.22),
+          duration: compact ? 0.42 : 0.62,
+          delay: Math.min(idx * (compact ? 0.035 : 0.055), compact ? 0.14 : 0.22),
           ease: EASE_OUT,
           onUpdate: (latest) => {
             if (el.isConnected) el.textContent = parsed.format(latest);
@@ -193,17 +231,19 @@
       seen.add(el);
       list.push(el);
     });
-    return list.slice(0, 12);
+    return list.slice(0, isCompact() ? 6 : 12);
   }
 
   // Scroll-triggered reveals for secondary below-the-fold collections
   function bindScrollReveals(viewEl) {
     cleanupInViewObservers();
     if (!viewEl || isReduced() || typeof inView !== 'function') return;
-    const secondary = viewEl.querySelectorAll('.achievements-grid > .badge-card, .task-row');
+    const compact = isCompact();
+    const selector = compact ? '.achievements-grid > .badge-card' : '.achievements-grid > .badge-card, .task-row';
+    const secondary = viewEl.querySelectorAll(selector);
     if (secondary.length === 0) return;
 
-    const batch = Array.from(secondary).slice(0, 16);
+    const batch = Array.from(secondary).slice(0, compact ? 6 : 16);
     batch.forEach((el, i) => {
       try {
         const stop = inView(
@@ -211,8 +251,8 @@
           () => {
             runAnim(
               el,
-              { opacity: [0.2, 1], y: [10, 0] },
-              { duration: 0.3, delay: Math.min((i % 6) * 0.035, 0.18), ease: EASE_OUT }
+              { opacity: [0.2, 1], y: [compact ? 8 : 10, 0] },
+              { duration: compact ? 0.22 : 0.3, delay: Math.min((i % 6) * 0.03, 0.16), ease: EASE_OUT }
             );
           },
           { amount: 0.08 }
@@ -229,17 +269,26 @@
     lastAnimatedView = viewEl;
     lastViewAnimTime = now;
 
-    runAnim(viewEl, { opacity: [0.01, 1], y: [12, 0] }, { duration: 0.30, ease: EASE_OUT });
+    const compact = isCompact();
+    runAnim(
+      viewEl,
+      { opacity: [0.01, 1], y: [compact ? 8 : 12, 0] },
+      { duration: compact ? 0.22 : 0.30, ease: EASE_OUT }
+    );
 
     const targets = collectEntranceTargets(viewEl);
     if (targets.length) {
       try {
         animate(
           targets,
-          { opacity: [0.01, 1], y: [16, 0], scale: [0.985, 1] },
+          compact
+            ? { opacity: [0.01, 1], y: [10, 0] }
+            : { opacity: [0.01, 1], y: [16, 0], scale: [0.985, 1] },
           {
-            duration: 0.38,
-            delay: typeof stagger === 'function' ? stagger(0.042, { startDelay: 0.03 }) : 0.03,
+            duration: compact ? 0.24 : 0.38,
+            delay: typeof stagger === 'function'
+              ? stagger(compact ? 0.025 : 0.042, { startDelay: compact ? 0.015 : 0.03 })
+              : 0.025,
             ease: EASE_OUT
           }
         );
@@ -250,10 +299,15 @@
     bindScrollReveals(viewEl);
 
     viewEl.querySelectorAll('.empty-state img').forEach((img) => {
-      runAnim(img, { opacity: [0, 1], scale: [0.92, 1], y: [8, 0] }, { duration: 0.44, delay: 0.08, ease: EASE_OUT });
+      runAnim(
+        img,
+        { opacity: [0, 1], scale: [0.92, 1], y: [8, 0] },
+        { duration: compact ? 0.28 : 0.44, delay: 0.06, ease: EASE_OUT }
+      );
     });
 
     if (viewEl.id === 'view-timer') {
+      watchTimerStage();
       syncTimerBreathing();
     } else {
       stopTimerBreathing();
@@ -275,15 +329,16 @@
 
   function animateAvatarCards(container) {
     if (!container || isReduced()) return;
-    const cards = Array.from(container.querySelectorAll('.av-card')).slice(0, 12);
+    const compact = isCompact();
+    const cards = Array.from(container.querySelectorAll('.av-card')).slice(0, compact ? 8 : 12);
     if (!cards.length) return;
     try {
       animate(
         cards,
-        { opacity: [0.35, 1], scale: [0.9, 1] },
+        { opacity: [0.35, 1], scale: [0.92, 1] },
         {
-          duration: 0.24,
-          delay: typeof stagger === 'function' ? stagger(0.016) : 0.016,
+          duration: compact ? 0.18 : 0.24,
+          delay: typeof stagger === 'function' ? stagger(compact ? 0.012 : 0.016) : 0.014,
           ease: EASE_OUT
         }
       );
@@ -341,41 +396,39 @@
     }
 
     // 4. Contextual in-view DOM updates (calendar nav slide, schedule slide, timer mode/breath, avatar tabs)
+    // Only childList observed on contentArea; .timer-stage class changes watched directly via watchTimerStage()
     const contentArea = document.getElementById('contentArea');
     if (contentArea) {
       new MutationObserver((mutations) => {
         for (const m of mutations) {
-          if (m.type === 'childList') {
-            if (m.target?.id === 'calDetailHost') {
-              const card = m.target.querySelector('.cal-detail-card');
-              if (card) runAnim(card, { opacity: [0, 1], y: [8, 0] }, { duration: 0.25, ease: EASE_OUT });
-            }
-            if (m.target?.id === 'view-analytics' && pendingSlideDir !== 0) {
-              const dir = pendingSlideDir;
-              pendingSlideDir = 0;
-              const grid = m.target.querySelector('.cal-grid');
-              if (grid) runAnim(grid, { opacity: [0.25, 1], x: [dir * 16, 0] }, { duration: 0.28, ease: EASE_OUT });
-            }
-            if (m.target?.id === 'view-schedule' && pendingSchedSlide !== 0) {
-              const dir = pendingSchedSlide;
-              pendingSchedSlide = 0;
-              const list = m.target.querySelector('.weekly-grid, .item-list, .empty-state');
-              if (list) runAnim(list, { opacity: [0.25, 1], x: [dir * 14, 0] }, { duration: 0.26, ease: EASE_OUT });
-            }
-            if (m.target?.id === 'view-timer' && pendingModeSwitch) {
+          if (m.type !== 'childList') continue;
+          const tid = m.target?.id;
+          if (tid === 'calDetailHost') {
+            const card = m.target.querySelector('.cal-detail-card');
+            if (card) runAnim(card, { opacity: [0, 1], y: [8, 0] }, { duration: 0.24, ease: EASE_OUT });
+          } else if (tid === 'view-analytics' && pendingSlideDir !== 0) {
+            const dir = pendingSlideDir;
+            pendingSlideDir = 0;
+            const grid = m.target.querySelector('.cal-grid');
+            if (grid) runAnim(grid, { opacity: [0.25, 1], x: [dir * 16, 0] }, { duration: 0.26, ease: EASE_OUT });
+          } else if (tid === 'view-schedule' && pendingSchedSlide !== 0) {
+            const dir = pendingSchedSlide;
+            pendingSchedSlide = 0;
+            const list = m.target.querySelector('.weekly-grid, .item-list, .empty-state');
+            if (list) runAnim(list, { opacity: [0.25, 1], x: [dir * 14, 0] }, { duration: 0.24, ease: EASE_OUT });
+          } else if (tid === 'view-timer') {
+            watchTimerStage();
+            if (pendingModeSwitch) {
               pendingModeSwitch = false;
               const disp = m.target.querySelector('#timerDisplay');
               const lbl = m.target.querySelector('.timer-mode-label');
-              if (disp) runAnim(disp, { opacity: [0.4, 1], scale: [0.95, 1] }, { duration: 0.26, ease: EASE_OUT });
-              if (lbl) runAnim(lbl, { opacity: [0.3, 1], y: [5, 0] }, { duration: 0.24, ease: EASE_OUT });
-              syncTimerBreathing();
+              if (disp) runAnim(disp, { opacity: [0.4, 1], scale: [0.95, 1] }, { duration: 0.24, ease: EASE_OUT });
+              if (lbl) runAnim(lbl, { opacity: [0.3, 1], y: [5, 0] }, { duration: 0.22, ease: EASE_OUT });
             }
-          }
-          if (m.type === 'attributes' && m.attributeName === 'class' && m.target.classList?.contains('timer-stage')) {
             syncTimerBreathing();
           }
         }
-      }).observe(contentArea, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      }).observe(contentArea, { childList: true, subtree: true });
     }
 
     // 5. Avatar grid category switches inside modal or welcome onboarding
@@ -513,6 +566,7 @@
   function boot() {
     initObservers();
     initInteractions();
+    watchTimerStage();
     const initialView = document.querySelector('.view:not([hidden])');
     if (initialView) {
       requestAnimationFrame(() => animateViewEntrance(initialView));

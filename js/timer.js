@@ -27,7 +27,10 @@
     startedAt: null,
     sessionToken: null,
     completing: false,
-    lastCompletedSessionToken: null
+    lastCompletedSessionToken: null,
+    lastClockText: '',
+    lastPlayKey: '',
+    lastRunningState: null
   };
 
   function isFocusMode(mode) {
@@ -76,32 +79,51 @@
 
   function updateDocumentTitleAndDot() {
     const dot = document.getElementById('navTimerDot');
-    if (dot) dot.hidden = !timer.running;
-    document.title = timer.running
+    if (dot && dot.hidden === timer.running) dot.hidden = !timer.running;
+    const nextTitle = timer.running
       ? `${formatClock(timer.remainingSec)} · StudyBloom`
       : 'StudyBloom App — Student Study Workspace';
+    if (document.title !== nextTitle) document.title = nextTitle;
   }
 
-  function updateRingDOM() {
+  function updateRingDOM(force = false) {
     const clockEl = document.getElementById('timerDisplay');
     const fgEl = document.getElementById('timerRingFg');
     const playBtn = document.getElementById('timerPlayPauseBtn');
     const stageEl = document.querySelector('.timer-stage');
-    if (stageEl) stageEl.classList.toggle('is-running', timer.running);
-    if (clockEl) clockEl.textContent = formatClock(timer.remainingSec);
+    const clockText = formatClock(timer.remainingSec);
+
+    if (stageEl && (force || timer.lastRunningState !== timer.running)) {
+      stageEl.classList.toggle('is-running', timer.running);
+      timer.lastRunningState = timer.running;
+    }
+    if (clockEl && (force || timer.lastClockText !== clockText)) {
+      clockEl.textContent = clockText;
+    }
     if (fgEl) {
       const progress = Math.min(1, Math.max(0, 1 - (timer.remainingSec / Math.max(1, timer.durationSec))));
       fgEl.style.strokeDashoffset = String(RING_CIRC * (1 - progress));
-      fgEl.setAttribute('stroke', isFocusMode(timer.mode) ? '#C97961' : '#4F6E42');
+      const strokeColor = isFocusMode(timer.mode) ? '#C97961' : '#4F6E42';
+      if (force || fgEl.getAttribute('stroke') !== strokeColor) {
+        fgEl.setAttribute('stroke', strokeColor);
+      }
     }
     if (playBtn) {
       const startLabel = isFocusMode(timer.mode) ? 'Start Focus' : 'Start Break';
-      playBtn.innerHTML = timer.running
-        ? `<i data-lucide="pause"></i><span>Pause</span>`
-        : `<i data-lucide="play"></i><span>${timer.remainingSec < timer.durationSec ? 'Resume' : startLabel}</span>`;
-      U.refreshIcons(playBtn);
+      const label = timer.running ? 'Pause' : (timer.remainingSec < timer.durationSec ? 'Resume' : startLabel);
+      const icon = timer.running ? 'pause' : 'play';
+      const playKey = `${icon}:${label}`;
+      // Avoid rebuilding DOM & re-running lucide SVG parsing every tick!
+      if (force || timer.lastPlayKey !== playKey) {
+        playBtn.innerHTML = `<i data-lucide="${icon}"></i><span>${label}</span>`;
+        U.refreshIcons(playBtn);
+        timer.lastPlayKey = playKey;
+      }
     }
-    updateDocumentTitleAndDot();
+    if (force || timer.lastClockText !== clockText) {
+      timer.lastClockText = clockText;
+      updateDocumentTitleAndDot();
+    }
   }
 
   function clearTicker() {
@@ -269,7 +291,7 @@
       if (left <= 0) {
         completeSession(timer.endTimestamp);
       }
-    }, 250);
+    }, 500);
   }
 
   function startTimer(app) {
@@ -541,6 +563,10 @@
       U.showToast(`Custom focus set to ${Math.round(val)} minute${Math.round(val) === 1 ? '' : 's'}.`, 'info');
     });
 
+    // Reset cached DOM keys because container innerHTML was freshly rendered
+    timer.lastClockText = formatClock(timer.remainingSec);
+    timer.lastRunningState = timer.running;
+    timer.lastPlayKey = `${timer.running ? 'pause' : 'play'}:${timer.running ? 'Pause' : (timer.remainingSec < timer.durationSec ? 'Resume' : startLabel)}`;
     updateDocumentTitleAndDot();
     U.refreshIcons(container);
   }

@@ -35,6 +35,7 @@
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isNarrow = window.innerWidth <= 768;
     weeklyChart = new Chart(canvas, {
       type: 'bar',
       data: {
@@ -52,7 +53,9 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reduced ? false : { duration: 700, easing: 'easeOutQuart' },
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        resizeDelay: 120,
+        animation: reduced ? false : { duration: isNarrow ? 280 : 680, easing: 'easeOutQuart' },
         plugins: {
           legend: { display: false },
           tooltip: {
