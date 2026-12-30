@@ -174,7 +174,7 @@
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const gridColor = isDark ? 'rgba(255,214,194,0.09)' : 'rgba(115,84,71,0.09)';
-    const tickColor = isDark ? '#C8B5A8' : '#735447';
+    const tickColor = isDark ? '#E6D4C6' : '#5B4B43';
     const numDays = period === 'weekly' ? 7 : 30;
     const stats = U.getLastNDaysStats(state, numDays, activityIdx);
     const dateSet = new Set(stats.map((s) => s.dateStr));

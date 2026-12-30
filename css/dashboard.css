@@ -118,7 +118,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-surface-alt);
   border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  color: var(--text-body);
   font-size: 0.78125rem; /* 12.5px */
   font-weight: 500;
   white-space: nowrap;
@@ -146,7 +146,7 @@
   height: 38px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  color: var(--text-secondary);
+  color: var(--text-body);
   font-size: var(--fs-nav); /* 14px */
   font-weight: 500;
   line-height: 1.25;
@@ -162,13 +162,13 @@
 }
 
 .nav-item.active {
-  background: var(--terracotta);
-  color: var(--text-on-accent);
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 #8F4733;
+  box-shadow: inset 3px 0 0 var(--terracotta);
 }
 html[data-theme="dark"] .nav-item.active {
-  box-shadow: inset 3px 0 0 #FFD6C2;
+  box-shadow: inset 3px 0 0 #E7B49C;
 }
 
 .nav-icon {
@@ -205,9 +205,9 @@ html[data-theme="dark"] .nav-item.active {
   font-size: 0.6875rem; /* 11px */
   font-weight: 700;
   line-height: 1;
-  background: rgba(255, 252, 247, 0.24);
-  color: inherit;
 }
+.nav-item.active .nav-badge { background: rgba(201, 121, 97, 0.22); color: var(--nav-active-text); }
+html[data-theme="dark"] .nav-item.active .nav-badge { background: rgba(255, 248, 241, 0.20); color: var(--text-primary); }
 .nav-item:not(.active) .nav-badge { background: var(--peach-soft); color: var(--terracotta-text); }
 .nav-item:not(.active) .nav-badge.coral { background: var(--danger-soft); color: var(--danger); }
 .nav-item:not(.active) .nav-badge.butter { background: var(--butter-soft); color: var(--warning); }
@@ -222,7 +222,7 @@ html[data-theme="dark"] .nav-item:not(.active) .nav-badge.soft { color: var(--sa
   background: var(--terracotta);
   animation: pulseRing 1.8s infinite;
 }
-.nav-item.active .nav-live-dot { background: var(--butter); }
+.nav-item.active .nav-live-dot { background: var(--terracotta); }
 
 .nav-divider {
   height: 1px;
@@ -440,7 +440,7 @@ html.sidebar-pre-collapsed .nav-item {
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.84375rem; /* 13.5px */
   min-width: 184px;
   transition: border-color var(--t-fast) ease, color var(--t-fast) ease;

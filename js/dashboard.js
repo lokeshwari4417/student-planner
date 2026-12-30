@@ -17,7 +17,7 @@
     const last7 = U.getLastNDaysStats(state, 7);
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const gridColor = isDark ? 'rgba(237,225,214,0.08)' : 'rgba(76,57,50,0.08)';
-    const tickColor = isDark ? '#C8B5A8' : '#84736A';
+    const tickColor = isDark ? '#E6D4C6' : '#5B4B43';
     const todayStr = localDateStr();
     const goalHours = Number(((Number(state.settings.dailyStudyGoalMinutes) || 180) / 60).toFixed(1));
 
@@ -74,7 +74,7 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: tickColor, font: { family: 'DM Sans', weight: '600', size: 12 } }
+            ticks: { color: tickColor, font: { family: 'DM Sans', weight: '500', size: 12 } }
           },
           y: {
             beginAtZero: true,
