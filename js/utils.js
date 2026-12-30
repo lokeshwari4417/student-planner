@@ -132,18 +132,15 @@
   }
 
   function getInitials(name) {
-    const parts = String(name || 'S').trim().split(/\s+/).filter(Boolean);
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return 'S';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    if (parts.length === 1) return Array.from(parts[0])[0].toLocaleUpperCase();
+    return (Array.from(parts[0])[0] + Array.from(parts[parts.length - 1])[0]).toLocaleUpperCase();
   }
 
   function renderAvatarHtml(profile) {
-    const preset = AVATAR_PRESETS.find((p) => p.id === profile?.avatar) || AVATAR_PRESETS[0];
-    if (preset.type === 'image') {
-      return `<img src="${preset.src}" alt="${escapeHtml(profile?.name || 'Student')} avatar" />`;
-    }
-    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:${preset.bg};color:${preset.fg};font-family:var(--font-serif);font-weight:700;font-size:0.85rem;">${escapeHtml(getInitials(profile?.name))}</span>`;
+    const initials = escapeHtml(getInitials(profile?.name));
+    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:var(--terracotta);color:var(--warm-white);font-family:var(--font-serif);font-weight:700;font-size:0.85rem;letter-spacing:0.02em;" aria-hidden="true">${initials}</span>`;
   }
 
   // Exact overlap detection on same date (startA < endB && startB < endA)

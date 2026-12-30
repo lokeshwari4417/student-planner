@@ -13,6 +13,7 @@
   const SCHEMA_VERSION = 2;
 
   const COLLECTIONS = ['subjects', 'sessions', 'tasks', 'goals', 'exams', 'timerHistory'];
+  const MAX_PROFILE_NAME_LENGTH = 40;
   const VALID_PRIORITIES = ['high', 'medium', 'low'];
   const VALID_EXAM_STATUSES = ['Not Started', 'In Progress', 'Reviewing', 'Ready'];
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -82,8 +83,58 @@
     }
   }
 
+  function validateProfileName(raw) {
+    if (typeof raw !== 'string') {
+      return { valid: false, name: '', error: 'Please enter your name to get started.' };
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { valid: false, name: '', error: 'Please enter your name to get started.' };
+    }
+    if (Array.from(trimmed).length > MAX_PROFILE_NAME_LENGTH) {
+      return {
+        valid: false,
+        name: trimmed,
+        error: `Please keep your name to ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`
+      };
+    }
+    return { valid: true, name: trimmed, error: null };
+  }
+
+  function hasValidProfile(state) {
+    if (!state || !state.profile || typeof state.profile !== 'object' || Array.isArray(state.profile)) {
+      return false;
+    }
+    const check = validateProfileName(state.profile.name);
+    if (!check.valid) return false;
+    const hasCreatedAt = typeof state.profile.createdAt === 'string' && !Number.isNaN(new Date(state.profile.createdAt).getTime());
+    if (hasCreatedAt) return true;
+    // Backwards compatibility for pre-existing named profiles saved before createdAt was added
+    return Boolean(state.meta?.onboarded && check.name.toLowerCase() !== 'student');
+  }
+
+  function saveProfileName(state, rawName) {
+    const check = validateProfileName(rawName);
+    if (!check.valid) return { ok: false, name: '', error: check.error };
+    const now = new Date().toISOString();
+    if (!state.profile || typeof state.profile !== 'object' || Array.isArray(state.profile)) {
+      state.profile = { name: check.name, createdAt: now, updatedAt: now, avatar: 'initials' };
+    } else {
+      state.profile.name = check.name;
+      if (typeof state.profile.createdAt !== 'string' || Number.isNaN(new Date(state.profile.createdAt).getTime())) {
+        state.profile.createdAt = now;
+      }
+      state.profile.updatedAt = now;
+      if (!state.profile.avatar) state.profile.avatar = 'initials';
+    }
+    if (!state.meta || typeof state.meta !== 'object') state.meta = {};
+    state.meta.onboarded = true;
+    return { ok: true, name: check.name, error: null };
+  }
+
   function createEmptyState(overrides = {}) {
     const now = new Date().toISOString();
+    const hasOverrideName = typeof overrides.name === 'string' && validateProfileName(overrides.name).valid;
     return {
       version: SCHEMA_VERSION,
       meta: {
@@ -97,11 +148,13 @@
         quoteIndex: 0
       },
       profile: {
-        name: overrides.name || 'Student',
+        name: hasOverrideName ? overrides.name.trim() : '',
+        createdAt: hasOverrideName ? now : null,
+        updatedAt: hasOverrideName ? now : null,
         major: overrides.major || '',
         year: overrides.year || '',
         motto: overrides.motto || 'Plan Better. Study Smarter. Grow Every Day.',
-        avatar: overrides.avatar || 'default'
+        avatar: overrides.avatar || 'initials'
       },
       settings: {
         theme: overrides.theme === 'dark' ? 'dark' : 'light',
@@ -141,7 +194,7 @@
     return out;
   }
 
-  function validateImportedData(raw) {
+  function validateImportedData(raw, options = {}) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return { valid: false, error: 'File must contain a valid StudyBloom JSON object.' };
     }
@@ -152,9 +205,12 @@
       }
     }
 
-    if (!raw.profile || typeof raw.profile !== 'object') {
+    let profileCorrupted = false;
+    const rawProfileOk = raw.profile && typeof raw.profile === 'object' && !Array.isArray(raw.profile);
+    if (!rawProfileOk && !options.allowMissingProfile) {
       return { valid: false, error: 'Missing student profile section in backup file.' };
     }
+    if (!rawProfileOk) profileCorrupted = true;
 
     if (!raw.settings || typeof raw.settings !== 'object') {
       return { valid: false, error: 'Missing settings section in backup file.' };
@@ -282,6 +338,17 @@
       stats
     );
 
+    const rawNameCheck = rawProfileOk ? validateProfileName(raw.profile.name) : { valid: false, name: '' };
+    if (options.allowMissingProfile && rawProfileOk && !rawNameCheck.valid) {
+      profileCorrupted = true;
+    }
+    const safeCreatedAt = rawProfileOk && typeof raw.profile.createdAt === 'string' && !Number.isNaN(new Date(raw.profile.createdAt).getTime())
+      ? raw.profile.createdAt
+      : null;
+    const safeUpdatedAt = rawProfileOk && typeof raw.profile.updatedAt === 'string' && !Number.isNaN(new Date(raw.profile.updatedAt).getTime())
+      ? raw.profile.updatedAt
+      : null;
+
     const normalized = {
       version: SCHEMA_VERSION,
       meta: {
@@ -295,11 +362,13 @@
         quoteIndex: Math.max(0, Number(raw.meta?.quoteIndex) || 0)
       },
       profile: {
-        name: String(raw.profile.name || 'Student').trim().slice(0, 60) || 'Student',
-        major: typeof raw.profile.major === 'string' ? raw.profile.major.trim().slice(0, 80) : '',
-        year: typeof raw.profile.year === 'string' ? raw.profile.year.trim().slice(0, 40) : '',
-        motto: typeof raw.profile.motto === 'string' ? raw.profile.motto.trim().slice(0, 160) : '',
-        avatar: typeof raw.profile.avatar === 'string' ? raw.profile.avatar : 'default'
+        name: rawNameCheck.valid ? rawNameCheck.name : '',
+        createdAt: safeCreatedAt,
+        updatedAt: safeUpdatedAt,
+        major: rawProfileOk && typeof raw.profile.major === 'string' ? raw.profile.major.trim().slice(0, 80) : '',
+        year: rawProfileOk && typeof raw.profile.year === 'string' ? raw.profile.year.trim().slice(0, 40) : '',
+        motto: rawProfileOk && typeof raw.profile.motto === 'string' ? raw.profile.motto.trim().slice(0, 160) : '',
+        avatar: rawProfileOk && typeof raw.profile.avatar === 'string' ? raw.profile.avatar : 'initials'
       },
       settings: {
         theme: raw.settings.theme === 'dark' ? 'dark' : 'light',
@@ -322,7 +391,7 @@
       timerHistory: validTimerHistory
     };
 
-    return { valid: true, data: normalized, dedupedCount: stats.dedupedCount };
+    return { valid: true, data: normalized, dedupedCount: stats.dedupedCount, profileCorrupted };
   }
 
   // Centralized CRUD helpers
@@ -483,7 +552,7 @@
   }
 
   function load() {
-    const status = { available: isStorageAvailable(), recovered: false, dedupedCount: 0, legacyCleanedCount: 0, error: null };
+    const status = { available: isStorageAvailable(), recovered: false, profileCorrupted: false, dedupedCount: 0, legacyCleanedCount: 0, error: null };
     if (!status.available) {
       return { state: createEmptyState({ onboarded: false }), status: { ...status, error: 'Browser storage is unavailable. Changes will stay only until you close this tab.' } };
     }
@@ -497,7 +566,8 @@
       }
 
       const parsed = JSON.parse(raw);
-      const check = validateImportedData(parsed);
+      // Allow missing/corrupted profile on load so all study records are preserved safely!
+      const check = validateImportedData(parsed, { allowMissingProfile: true });
       if (check.valid) {
         // Auto-remove ONLY confirmed legacy v1 synthetic seed IDs (never user-created uid() records)
         const legacyCount = countLegacyDemoRecords(check.data);
@@ -517,7 +587,12 @@
         }
         return {
           state: check.data,
-          status: { ...status, dedupedCount: check.dedupedCount, legacyCleanedCount: cleanedCount }
+          status: {
+            ...status,
+            profileCorrupted: Boolean(check.profileCorrupted),
+            dedupedCount: check.dedupedCount,
+            legacyCleanedCount: cleanedCount
+          }
         };
       }
 
@@ -620,6 +695,7 @@
     CORRUPT_BACKUP_KEY,
     LEGACY_BACKUP_KEY,
     SCHEMA_VERSION,
+    MAX_PROFILE_NAME_LENGTH,
     COLLECTIONS,
     isValidDateStr,
     localDateStr,
@@ -630,6 +706,9 @@
     isLegacyDemoId,
     countLegacyDemoRecords,
     removeLegacyDemoRecords,
+    validateProfileName,
+    hasValidProfile,
+    saveProfileName,
     createEmptyState,
     validateImportedData,
     mergeImportedData,

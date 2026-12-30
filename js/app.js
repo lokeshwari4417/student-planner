@@ -20,17 +20,6 @@
     settings: { title: 'Settings', subtitle: 'Personalize your app and back up your data', module: 'StudyBloomSettings' }
   };
 
-  const STARTER_SUBJECTS = [
-    { name: 'Mathematics', color: '#C97961' },
-    { name: 'Physics', color: '#4F6E42' },
-    { name: 'Chemistry', color: '#C49234' },
-    { name: 'Computer Science', color: '#B4654E' },
-    { name: 'English', color: '#4C3932' },
-    { name: 'Biology', color: '#597A79' },
-    { name: 'History', color: '#A96472' },
-    { name: 'Economics', color: '#7F6F91' }
-  ];
-
   const bootLoad = Storage.load();
   const app = {
     state: bootLoad.state,
@@ -262,7 +251,7 @@
       const subEl = document.getElementById('sidebarProfileSub');
       const avatarEl = document.getElementById('sidebarAvatar');
       if (nameEl) nameEl.textContent = this.state.profile.name || 'Student';
-      if (subEl) subEl.textContent = this.state.profile.major || this.state.profile.year || 'StudyBloom Learner';
+      if (subEl) subEl.textContent = 'Edit Profile';
       if (avatarEl) avatarEl.innerHTML = U.renderAvatarHtml(this.state.profile);
 
       // Streak pill
@@ -335,62 +324,56 @@
 
     openProfileModal() {
       const p = this.state.profile;
-      let chosenAvatar = p.avatar;
       U.openModal({
-        title: 'Edit Student Profile',
-        subtitle: 'Make StudyBloom feel truly like your own desk.',
+        title: 'Edit Profile',
+        subtitle: 'Update your display name. Saved locally in this browser only.',
         contentHtml: `
           <form id="quickProfileForm" novalidate>
-            <div class="form-grid">
-              <div class="form-field full">
-                <label class="form-label">Avatar</label>
-                <div class="avatar-presets">
-                  ${U.AVATAR_PRESETS.map((ap) => `
-                    <button type="button" class="avatar-preset-btn ${p.avatar === ap.id ? 'selected' : ''}" data-qp-avatar="${ap.id}" style="${ap.type === 'initials' ? `background:${ap.bg};color:${ap.fg};` : ''}">
-                      ${ap.type === 'image' ? `<img src="${ap.src}" alt="${ap.label}" />` : U.escapeHtml(U.getInitials(p.name))}
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
-              <div class="form-field">
-                <label class="form-label" for="qpName">Your Name *</label>
-                <input class="input" id="qpName" type="text" maxlength="60" required value="${U.escapeHtml(p.name)}" />
-              </div>
-              <div class="form-field">
-                <label class="form-label" for="qpYear">Year / Grade</label>
-                <input class="input" id="qpYear" type="text" maxlength="40" value="${U.escapeHtml(p.year || '')}" />
-              </div>
-              <div class="form-field full">
-                <label class="form-label" for="qpMajor">Major / Focus</label>
-                <input class="input" id="qpMajor" type="text" maxlength="80" value="${U.escapeHtml(p.major || '')}" />
-              </div>
+            <div class="profile-edit-preview">
+              <span class="avatar-ring avatar-ring-lg" id="qpAvatarPreview">${U.renderAvatarHtml(p)}</span>
+              <span class="muted" style="font-size:0.8125rem;">Your avatar updates automatically from your initials.</span>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="qpName">Display name</label>
+              <input class="input" id="qpName" type="text" maxlength="${Storage.MAX_PROFILE_NAME_LENGTH}" placeholder="Enter your name" autocomplete="given-name" required value="${U.escapeHtml(p.name)}" />
+              <p class="form-error" id="qpNameError" role="alert" hidden></p>
             </div>
             <div class="form-actions">
               <button type="button" class="btn btn-ghost" id="qpCancel">Cancel</button>
-              <button type="submit" class="btn btn-primary">Save Profile</button>
+              <button type="submit" class="btn btn-primary" id="qpSaveBtn">Save Name</button>
             </div>
           </form>
         `,
         onMount(bodyEl, close) {
-          bodyEl.querySelectorAll('[data-qp-avatar]').forEach((b) => {
-            b.addEventListener('click', () => {
-              chosenAvatar = b.dataset.qpAvatar;
-              bodyEl.querySelectorAll('[data-qp-avatar]').forEach((x) => x.classList.remove('selected'));
-              b.classList.add('selected');
-            });
+          const input = bodyEl.querySelector('#qpName');
+          const errEl = bodyEl.querySelector('#qpNameError');
+          const preview = bodyEl.querySelector('#qpAvatarPreview');
+          const saveBtn = bodyEl.querySelector('#qpSaveBtn');
+          let submitting = false;
+
+          input?.addEventListener('input', () => {
+            if (preview) preview.innerHTML = U.renderAvatarHtml({ name: input.value.trim() || p.name });
+            if (errEl && !errEl.hidden) {
+              const live = Storage.validateProfileName(input.value);
+              if (live.valid) { errEl.hidden = true; errEl.textContent = ''; }
+            }
           });
+
           bodyEl.querySelector('#qpCancel').addEventListener('click', close);
           bodyEl.querySelector('#quickProfileForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const name = bodyEl.querySelector('#qpName').value.trim();
-            if (!name) return;
-            p.name = name;
-            p.year = bodyEl.querySelector('#qpYear').value.trim();
-            p.major = bodyEl.querySelector('#qpMajor').value.trim();
-            p.avatar = chosenAvatar;
-            U.showToast(`Welcome, ${name}!`);
+            if (submitting) return;
+            const res = Storage.saveProfileName(app.state, input.value);
+            if (!res.ok) {
+              if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+              input?.focus();
+              return;
+            }
+            submitting = true;
+            if (saveBtn) saveBtn.disabled = true;
+            const saved = app.commit();
             close();
-            app.commit();
+            if (saved) U.showToast(`Profile updated — welcome back, ${res.name}!`, 'success');
           });
         }
       });
@@ -469,39 +452,31 @@
 
     openWelcomeModal() {
       const backdrop = document.getElementById('welcomeBackdrop');
-      const grid = document.getElementById('welcomeSubjectsGrid');
-      const goalsGrid = document.getElementById('welcomeGoalsGrid');
+      const shell = document.getElementById('appShell');
+      const fab = document.getElementById('mobileFabBtn');
       const nameInput = document.getElementById('welcomeNameInput');
+      const errEl = document.getElementById('welcomeNameError');
+      const submitBtn = document.getElementById('welcomeSubmitBtn');
       const form = document.getElementById('welcomeForm');
-      const skipBtn = document.getElementById('welcomeSkipBtn');
-      if (!backdrop || !grid || !form) return;
+      if (!backdrop || !nameInput || !form || !backdrop.hidden) return;
 
-      const selectedSubjs = new Set();
-      let selectedGoalHrs = Math.max(1, Math.min(5, Math.round((this.state.settings.dailyStudyGoalMinutes || 180) / 60)));
+      // Gate main dashboard until a valid name is saved
+      if (shell) {
+        shell.hidden = true;
+        shell.setAttribute('aria-hidden', 'true');
+      }
+      if (fab) fab.hidden = true;
 
-      nameInput.value = this.state.profile.name && this.state.profile.name !== 'Student' ? this.state.profile.name : '';
-      grid.innerHTML = STARTER_SUBJECTS.map((s) => `
-        <button type="button" class="choice-chip" data-ws-name="${U.escapeHtml(s.name)}">${U.escapeHtml(s.name)}</button>
-      `).join('');
-
-      grid.querySelectorAll('[data-ws-name]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const n = btn.dataset.wsName;
-          if (selectedSubjs.has(n)) selectedSubjs.delete(n);
-          else selectedSubjs.add(n);
-          btn.classList.toggle('selected', selectedSubjs.has(n));
-        });
-      });
-
-      goalsGrid?.querySelectorAll('[data-goal-hrs]').forEach((btn) => {
-        btn.classList.toggle('selected', Number(btn.dataset.goalHrs) === selectedGoalHrs);
-        btn.onclick = () => {
-          selectedGoalHrs = Number(btn.dataset.goalHrs);
-          goalsGrid.querySelectorAll('[data-goal-hrs]').forEach((b) => b.classList.toggle('selected', b === btn));
-        };
-      });
+      nameInput.value = '';
+      if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+      if (submitBtn) submitBtn.disabled = false;
 
       const closeWelcome = () => {
+        if (shell) {
+          shell.hidden = false;
+          shell.removeAttribute('aria-hidden');
+        }
+        if (fab) fab.hidden = false;
         backdrop.classList.add('closing');
         setTimeout(() => {
           backdrop.hidden = true;
@@ -510,44 +485,33 @@
         }, 185);
       };
 
-      skipBtn.onclick = () => {
-        this.state.meta.onboarded = true;
-        this.persistOnly();
-        closeWelcome();
+      nameInput.oninput = () => {
+        if (errEl && !errEl.hidden) {
+          const live = Storage.validateProfileName(nameInput.value);
+          if (live.valid) { errEl.hidden = true; errEl.textContent = ''; }
+        }
       };
 
       let submitting = false;
       form.onsubmit = (e) => {
         e.preventDefault();
         if (submitting) return;
-        submitting = true;
-        const studentName = nameInput.value.trim() || this.state.profile.name || 'Student';
-        const chosenNames = Array.from(selectedSubjs);
-
-        this.state.meta.onboarded = true;
-        this.state.profile.name = studentName;
-        this.state.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
-        this.state.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
-
-        // Add ONLY subjects the student explicitly selected (never duplicates, zero fake tasks/sessions!)
-        const existingLower = new Set(this.state.subjects.map((s) => s.name.toLowerCase()));
-        STARTER_SUBJECTS.forEach((s) => {
-          if (chosenNames.includes(s.name) && !existingLower.has(s.name.toLowerCase())) {
-            Storage.createRecord(this.state, 'subjects', {
-              name: s.name,
-              color: s.color,
-              teacher: '',
-              description: '',
-              targetHours: 20
-            });
-            existingLower.add(s.name.toLowerCase());
+        const result = Storage.saveProfileName(this.state, nameInput.value);
+        if (!result.ok) {
+          if (errEl) {
+            errEl.textContent = result.error;
+            errEl.hidden = false;
           }
-        });
+          nameInput.focus();
+          return;
+        }
+        submitting = true;
+        if (submitBtn) submitBtn.disabled = true;
 
         const saved = this.commit();
         closeWelcome();
         if (saved) {
-          U.showToast(`Welcome, ${studentName}! Add your first task or session anytime.`, 'success');
+          U.showToast(`Welcome to StudyBloom, ${result.name}!`, 'success');
         }
       };
 
@@ -555,7 +519,7 @@
       backdrop.hidden = false;
       backdrop.setAttribute('aria-hidden', 'false');
       U.refreshIcons(backdrop);
-      setTimeout(() => nameInput.focus(), 80);
+      setTimeout(() => nameInput.focus(), 60);
     },
 
     init() {
@@ -675,13 +639,16 @@
         }
       });
 
-      // Render initial view immediately (no artificial loading screen)
-      this.navigate('dashboard');
-      U.refreshIcons(document);
-
-      if (this.state.meta && this.state.meta.onboarded === false) {
-        requestAnimationFrame(() => this.openWelcomeModal());
+      // Render initial view only if valid profile exists; otherwise gate dashboard behind name onboarding
+      if (Storage.hasValidProfile(this.state)) {
+        this.navigate('dashboard');
+      } else {
+        if (this.storageStatus?.profileCorrupted) {
+          U.showToast('Your display name needed to be re-entered. All of your saved study data is safe.', 'info', 5200);
+        }
+        this.openWelcomeModal();
       }
+      U.refreshIcons(document);
     }
   };
 

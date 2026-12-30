@@ -21,41 +21,25 @@
         <article class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Student Profile</h2>
-              <p class="card-subtitle">Personalize your greeting and sidebar profile</p>
+              <h2 class="card-title">Your Profile</h2>
+              <p class="card-subtitle">Saved locally in this browser profile only (not a cloud account)</p>
             </div>
           </div>
           <form id="settingsProfileForm" novalidate>
-            <div class="form-grid">
-              <div class="form-field full">
-                <label class="form-label">Avatar Style</label>
-                <div class="avatar-presets" id="settingsAvatarPresets">
-                  ${U.AVATAR_PRESETS.map((ap) => `
-                    <button type="button" class="avatar-preset-btn ${p.avatar === ap.id ? 'selected' : ''}" data-avatar-id="${ap.id}" title="${ap.label}" style="${ap.type === 'initials' ? `background:${ap.bg};color:${ap.fg};` : ''}">
-                      ${ap.type === 'image' ? `<img src="${ap.src}" alt="${ap.label}" />` : U.escapeHtml(U.getInitials(p.name))}
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
-              <div class="form-field">
-                <label class="form-label" for="setProfName">Full Name *</label>
-                <input class="input" id="setProfName" type="text" maxlength="60" required value="${U.escapeHtml(p.name)}" />
-              </div>
-              <div class="form-field">
-                <label class="form-label" for="setProfYear">Academic Year</label>
-                <input class="input" id="setProfYear" type="text" maxlength="40" value="${U.escapeHtml(p.year || '')}" placeholder="e.g., Sophomore" />
-              </div>
-              <div class="form-field full">
-                <label class="form-label" for="setProfMajor">Major / Track</label>
-                <input class="input" id="setProfMajor" type="text" maxlength="80" value="${U.escapeHtml(p.major || '')}" placeholder="e.g., B.S. Computer Science" />
-              </div>
-              <div class="form-field full">
-                <label class="form-label" for="setProfMotto">Personal Study Motto</label>
-                <input class="input" id="setProfMotto" type="text" maxlength="160" value="${U.escapeHtml(p.motto || '')}" />
+            <div class="profile-edit-preview" style="margin-bottom:14px;">
+              <span class="avatar-ring avatar-ring-lg" id="setAvatarPreview">${U.renderAvatarHtml(p)}</span>
+              <div>
+                <div style="font-weight:600;color:var(--text-primary);font-size:0.9375rem;" id="setProfileNameDisplay">${U.escapeHtml(p.name || 'Student')}</div>
+                <div class="muted" style="font-size:0.78125rem;">${p.createdAt ? `Profile created ${U.formatReadableDate(Storage.localDateStr(new Date(p.createdAt)))}` : 'Initial-based avatar'}</div>
               </div>
             </div>
+            <div class="form-field">
+              <label class="form-label" for="setProfName">Display name</label>
+              <input class="input" id="setProfName" type="text" maxlength="${Storage.MAX_PROFILE_NAME_LENGTH}" placeholder="Enter your name" autocomplete="given-name" required value="${U.escapeHtml(p.name)}" />
+              <p class="form-error" id="setProfNameError" role="alert" hidden></p>
+            </div>
             <div class="form-actions">
-              <button type="submit" class="btn btn-primary"><i data-lucide="check"></i>Save Profile</button>
+              <button type="submit" class="btn btn-primary"><i data-lucide="check"></i>Save Name</button>
             </div>
           </form>
         </article>
@@ -175,10 +159,10 @@
 
           <div class="setting-row">
             <div>
-              <div class="setting-label">Welcome Guide</div>
-              <div class="setting-desc">Reopen the quick setup to pick your name, subjects, and daily goal</div>
+              <div class="setting-label">Edit Profile</div>
+              <div class="setting-desc">Change your saved display name shown on the dashboard and sidebar</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="openWelcomeGuideBtn"><i data-lucide="sparkles"></i>Open Guide</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="openEditProfileBtn"><i data-lucide="pencil"></i>Edit Profile</button>
           </div>
 
           ${Storage.countLegacyDemoRecords(state) > 0 ? `
@@ -218,30 +202,29 @@
       </div>
     `;
 
-    // Avatar presets
-    let chosenAvatar = p.avatar;
-    container.querySelectorAll('[data-avatar-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        chosenAvatar = btn.dataset.avatarId;
-        container.querySelectorAll('[data-avatar-id]').forEach((b) => b.classList.remove('selected'));
-        btn.classList.add('selected');
-      });
+    const profInput = container.querySelector('#setProfName');
+    const profErr = container.querySelector('#setProfNameError');
+    const profPreview = container.querySelector('#setAvatarPreview');
+    const profDisplay = container.querySelector('#setProfileNameDisplay');
+    profInput?.addEventListener('input', () => {
+      const liveVal = profInput.value.trim();
+      if (profPreview) profPreview.innerHTML = U.renderAvatarHtml({ name: liveVal || p.name });
+      if (profDisplay) profDisplay.textContent = liveVal || p.name || 'Student';
+      if (profErr && !profErr.hidden && Storage.validateProfileName(profInput.value).valid) {
+        profErr.hidden = true;
+        profErr.textContent = '';
+      }
     });
 
     container.querySelector('#settingsProfileForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = container.querySelector('#setProfName').value.trim();
-      if (!name) {
-        U.showToast('Please enter your name.', 'error');
+      const res = Storage.saveProfileName(state, profInput.value);
+      if (!res.ok) {
+        if (profErr) { profErr.textContent = res.error; profErr.hidden = false; }
+        profInput?.focus();
         return;
       }
-      state.profile.name = name;
-      state.profile.year = container.querySelector('#setProfYear').value.trim();
-      state.profile.major = container.querySelector('#setProfMajor').value.trim();
-      state.profile.motto = container.querySelector('#setProfMotto').value.trim();
-      state.profile.avatar = chosenAvatar;
-      U.showToast('Profile saved!');
-      app.commit();
+      if (app.commit()) U.showToast(`Profile updated — welcome back, ${res.name}!`);
     });
 
     container.querySelector('#settingsTargetsForm').addEventListener('submit', (e) => {
@@ -368,7 +351,7 @@
       }
     });
 
-    container.querySelector('#openWelcomeGuideBtn')?.addEventListener('click', () => app.openWelcomeModal());
+    container.querySelector('#openEditProfileBtn')?.addEventListener('click', () => app.openProfileModal());
 
     container.querySelector('#removeLegacyBtn')?.addEventListener('click', async () => {
       const n = Storage.countLegacyDemoRecords(state);
@@ -393,12 +376,12 @@
       if (!ok) return;
       Storage.clearStudyBloomKeys();
       const fresh = Storage.createEmptyState({
-        name: 'Student',
         theme: state.settings.theme,
-        onboarded: true
+        onboarded: false
       });
       if (app.replaceState(fresh)) {
         U.showToast('StudyBloom data cleared.', 'info');
+        app.openWelcomeModal();
       }
     });
 

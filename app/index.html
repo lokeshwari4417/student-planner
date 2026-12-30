@@ -136,13 +136,11 @@
 
       <!-- User Profile Section -->
       <div class="sidebar-profile">
-        <button type="button" class="profile-trigger" id="sidebarProfileBtn" aria-label="Edit student profile">
-          <span class="avatar-ring" id="sidebarAvatar">
-            <img src="../assets/images/avatar-default.svg" alt="Student avatar" width="34" height="34" />
-          </span>
+        <button type="button" class="profile-trigger" id="sidebarProfileBtn" aria-label="Edit Profile">
+          <span class="avatar-ring" id="sidebarAvatar"></span>
           <span class="profile-meta">
-            <span class="profile-name" id="sidebarProfileName">Student</span>
-            <span class="profile-sub" id="sidebarProfileSub">StudyBloom Learner</span>
+            <span class="profile-name" id="sidebarProfileName"></span>
+            <span class="profile-sub" id="sidebarProfileSub">Edit Profile</span>
           </span>
           <span class="profile-edit-icon"><i data-lucide="pencil"></i></span>
         </button>
@@ -276,40 +274,27 @@
     </div>
   </div>
 
-  <!-- First-Time Welcome Onboarding Modal -->
+  <!-- First-Time Welcome Onboarding Screen (Name Only) -->
   <div class="modal-backdrop welcome-backdrop" id="welcomeBackdrop" hidden aria-hidden="true">
     <div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
       <div class="welcome-header">
-        <img src="../assets/icons/favicon.svg" alt="StudyBloom logo" width="56" height="56" class="welcome-logo" />
+        <img src="../assets/icons/favicon.svg" alt="StudyBloom logo" width="52" height="52" class="welcome-logo" />
         <h2 id="welcomeHeading" class="welcome-title">Welcome to StudyBloom!</h2>
-        <p class="welcome-sub">Let’s organize your studies and make every day productive.</p>
+        <p class="welcome-sub">Your personal space to plan better, study smarter, and grow every day.</p>
       </div>
       <form id="welcomeForm" class="welcome-body" novalidate>
         <div class="form-field">
-          <label class="form-label" for="welcomeNameInput">1. What should we call you?</label>
-          <input class="input" id="welcomeNameInput" type="text" maxlength="60" placeholder="Enter your first name (optional)" />
+          <label class="form-label" for="welcomeNameInput">Your name</label>
+          <input class="input welcome-name-input" id="welcomeNameInput" type="text" maxlength="40" placeholder="Enter your name" autocomplete="given-name" required />
+          <p class="form-error" id="welcomeNameError" role="alert" hidden></p>
         </div>
 
-        <div class="form-field">
-          <label class="form-label">2. Pick your subjects <span class="muted" style="font-weight:500;">(tap to select)</span></label>
-          <div class="choice-chip-grid" id="welcomeSubjectsGrid"></div>
-        </div>
+        <button type="submit" class="btn btn-primary btn-lg welcome-submit-btn" id="welcomeSubmitBtn">
+          <span>Let’s Get Started</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
 
-        <div class="form-field">
-          <label class="form-label">3. Daily study goal</label>
-          <div class="choice-chip-grid" id="welcomeGoalsGrid">
-            <button type="button" class="choice-chip" data-goal-hrs="1">1 hour</button>
-            <button type="button" class="choice-chip" data-goal-hrs="2">2 hours</button>
-            <button type="button" class="choice-chip selected" data-goal-hrs="3">3 hours</button>
-            <button type="button" class="choice-chip" data-goal-hrs="4">4 hours</button>
-            <button type="button" class="choice-chip" data-goal-hrs="5">5 hours</button>
-          </div>
-        </div>
-
-        <div class="welcome-actions">
-          <button type="button" class="btn btn-ghost" id="welcomeSkipBtn">Skip for now</button>
-          <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="arrow-right"></i><span>Start Using StudyBloom</span></button>
-        </div>
+        <p class="welcome-privacy-note">Saved privately in this browser only — no account required.</p>
       </form>
     </div>
   </div>
