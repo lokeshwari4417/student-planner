@@ -77,12 +77,23 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Controlled Shadows */
-  --shadow-xs: 0 1px 2px rgba(76, 57, 50, 0.04);
-  --shadow-sm: 0 2px 8px rgba(76, 57, 50, 0.045), 0 1px 2px rgba(76, 57, 50, 0.03);
-  --shadow-md: 0 8px 24px rgba(76, 57, 50, 0.075), 0 2px 4px rgba(76, 57, 50, 0.03);
-  --shadow-lg: 0 16px 40px rgba(56, 46, 42, 0.12);
-  --shadow-accent: 0 2px 8px rgba(201, 121, 97, 0.24);
+  /* Controlled Layered Warm Shadows */
+  --shadow-xs: 0 1px 2px rgba(92, 62, 48, 0.045), 0 1px 1px rgba(92, 62, 48, 0.025);
+  --shadow-sm: 0 4px 14px -2px rgba(92, 62, 48, 0.065), 0 2px 4px -1px rgba(92, 62, 48, 0.035);
+  --shadow-md: 0 12px 30px -6px rgba(92, 62, 48, 0.10), 0 4px 10px -2px rgba(92, 62, 48, 0.045);
+  --shadow-lg: 0 22px 48px -10px rgba(56, 46, 42, 0.16), 0 6px 16px -4px rgba(56, 46, 42, 0.06);
+  --shadow-accent: 0 4px 12px -2px rgba(177, 94, 72, 0.34), 0 1px 2px rgba(177, 94, 72, 0.18);
+
+  /* Tasteful Warm Gradients */
+  --grad-hero: linear-gradient(128deg, #FFFCF8 0%, #FFF3E7 58%, #FCE5D6 100%);
+  --grad-sidebar: linear-gradient(180deg, #FFFCF8 0%, #FDF5EC 100%);
+  --grad-nav-active: linear-gradient(135deg, #FCEAE0 0%, #F4DDD0 100%);
+  --grad-btn-primary: linear-gradient(180deg, #BA654E 0%, #A95640 100%);
+  --grad-btn-primary-hover: linear-gradient(180deg, #AA5741 0%, #964935 100%);
+  --grad-progress-warm: linear-gradient(90deg, #C97961 0%, #E0947D 100%);
+  --grad-progress-sage: linear-gradient(90deg, #4F6E42 0%, #769567 100%);
+  --grad-progress-butter: linear-gradient(90deg, #C49234 0%, #E2B85E 100%);
+  --grad-quote: linear-gradient(145deg, #FFF5EC 0%, #F7EAE0 100%);
 
   /* Layout Dimensions & Controlled Radii */
   --sidebar-width: 260px;
@@ -139,11 +150,18 @@ html[data-theme="dark"] {
   --danger: #F28F85;
   --danger-soft: rgba(242, 143, 133, 0.18);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.20);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.24);
-  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.34);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.48);
-  --shadow-accent: 0 2px 10px rgba(201, 121, 97, 0.32);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 4px 14px -2px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 12px 30px -6px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 22px 52px -8px rgba(0, 0, 0, 0.56);
+  --shadow-accent: 0 4px 14px -2px rgba(201, 121, 97, 0.36);
+
+  --grad-hero: linear-gradient(128deg, #2C221D 0%, #271E19 56%, #34251F 100%);
+  --grad-sidebar: linear-gradient(180deg, #261E1A 0%, #211915 100%);
+  --grad-nav-active: linear-gradient(135deg, rgba(201, 121, 97, 0.28) 0%, rgba(201, 121, 97, 0.18) 100%);
+  --grad-btn-primary: linear-gradient(180deg, #CF8068 0%, #BE6E57 100%);
+  --grad-btn-primary-hover: linear-gradient(180deg, #C2735B 0%, #AE604A 100%);
+  --grad-quote: linear-gradient(145deg, #322620 0%, #2A201B 100%);
 }
 
 /* Base Reset */
@@ -159,7 +177,12 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg-app);
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 88% 4%, rgba(255, 214, 194, 0.30), transparent 68%),
+    radial-gradient(ellipse 50% 40% at 14% 96%, rgba(243, 221, 166, 0.24), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 48% 50%, rgba(184, 201, 173, 0.10), transparent 70%);
+  background-attachment: fixed;
   color: var(--text-body);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
@@ -169,6 +192,11 @@ body {
   font-synthesis-weight: none;
   overflow-x: clip;
   transition: background-color var(--t-med) ease, color var(--t-med) ease;
+}
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 55% 42% at 85% 6%, rgba(201, 121, 97, 0.10), transparent 68%),
+    radial-gradient(ellipse 45% 38% at 12% 94%, rgba(243, 221, 166, 0.06), transparent 64%);
 }
 
 h1, h2, h3, h4, .font-serif {
@@ -292,6 +320,18 @@ html[data-theme="dark"] .ambient-blob { opacity: 0.10; }
 @keyframes timerAura {
   0%, 100% { transform: scale(1); opacity: 0.35; }
   50% { transform: scale(1.05); opacity: 0.62; }
+}
+
+/* Progressive enhancement: let Motion own entrance animations cleanly */
+html.sb-motion-ready .view,
+html.sb-motion-ready .modal-backdrop:not(.closing),
+html.sb-motion-ready .modal-backdrop:not(.closing) .modal-dialog,
+html.sb-motion-ready .modal-backdrop:not(.closing) .search-dialog,
+html.sb-motion-ready .modal-backdrop:not(.closing) .confirm-dialog,
+html.sb-motion-ready .modal-backdrop:not(.closing) .welcome-dialog,
+html.sb-motion-ready .reminder-popover:not(.closing),
+html.sb-motion-ready .toast:not(.leaving) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

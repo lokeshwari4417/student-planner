@@ -1,0 +1,24 @@
+{
+  "name": "smart-student",
+  "version": "1.0.0",
+  "description": "A warm, calm, privacy-first **Student Study Planner & Productivity Platform** built with semantic HTML5, CSS3, and modular Vanilla JavaScript. StudyBloom pairs a fast, crawlable public website and student guide library with a full interactive browser planner app at `/app` — requiring no backend, no login, and no paid APIs.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lokeshwari4417/student-planner.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/lokeshwari4417/student-planner/issues"
+  },
+  "homepage": "https://github.com/lokeshwari4417/student-planner#readme",
+  "dependencies": {
+    "motion": "^15.0.3"
+  }
+}
