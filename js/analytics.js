@@ -1,66 +1,173 @@
 /* ==========================================================================
-   StudyBloom — Progress & Analytics View (Live Chart.js + Streak Heatmap)
+   StudyBloom — Progress & Analytics View (Unified Activity Index + Real Calendar)
+   Zero fabricated history · Local calendar dates · Monthly navigation
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  const { localDateStr, addDays } = global.StudyBloomStorage;
+  const { localDateStr } = global.StudyBloomStorage;
   const U = global.StudyBloomUtils;
 
   let period = 'weekly'; // 'weekly' | 'monthly'
   let charts = [];
+
+  const initNow = new Date();
+  let calYear = initNow.getFullYear();
+  let calMonth = initNow.getMonth();
+  let selectedDateStr = localDateStr(initNow);
+
+  const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   function destroyCharts() {
     charts.forEach((c) => { try { c.destroy(); } catch (e) {} });
     charts = [];
   }
 
-  function buildHeatmapHtml(state) {
-    const today = new Date();
-    const todayStr = localDateStr(today);
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
-    // 12 weeks ending on current week's end
-    const totalDays = 12 * 7;
-    const start = addDays(today, -(totalDays - 1));
-    const cols = [];
+  function buildDayTooltip(cell) {
+    const label = U.formatReadableDate(cell.dateStr, { long: true });
+    if (cell.isFuture) return `${label}: Upcoming date (future dates are never counted as completed)`;
+    if (!cell.isActive) return `${label}: No study activity`;
+    const parts = [];
+    if (cell.studyMinutes > 0) parts.push(`${U.formatHoursMinutes(cell.studyMinutes)} studied`);
+    if (cell.completedSessions > 0) parts.push(`${cell.completedSessions} session${cell.completedSessions === 1 ? '' : 's'}`);
+    if (cell.focusSessions > 0) parts.push(`${cell.focusSessions} focus sprint${cell.focusSessions === 1 ? '' : 's'}`);
+    if (cell.completedTasks > 0) parts.push(`${cell.completedTasks} task${cell.completedTasks === 1 ? '' : 's'} done`);
+    return `${label}: ${parts.join(' · ')}`;
+  }
 
-    for (let w = 0; w < 12; w++) {
-      let cells = '';
-      for (let d = 0; d < 7; d++) {
-        const date = addDays(start, w * 7 + d);
-        const ds = localDateStr(date);
-        const mins = U.getStudyMinutesForDate(state, ds);
-        let lvl = 0;
-        if (mins > 0) {
-          const ratio = mins / goalMins;
-          if (ratio >= 1) lvl = 4;
-          else if (ratio >= 0.65) lvl = 3;
-          else if (ratio >= 0.35) lvl = 2;
-          else lvl = 1;
-        }
-        cells += `<div class="heatmap-cell lvl-${lvl} ${ds === todayStr ? 'today' : ''}" title="${U.formatReadableDate(ds)}: ${U.formatHoursMinutes(mins)} studied"></div>`;
-      }
-      cols.push(`<div class="heatmap-week-col">${cells}</div>`);
+  function renderSelectedDayDetail(state, activityIdx) {
+    const detail = U.getActivityForDate(state, selectedDateStr, activityIdx);
+    const label = U.formatReadableDate(selectedDateStr, { long: true });
+    const isToday = selectedDateStr === activityIdx.todayStr;
+
+    if (detail.isFuture) {
+      return `
+        <div class="cal-detail-card">
+          <div class="cal-detail-head">
+            <strong>${U.escapeHtml(label)}</strong>
+            <span class="chip chip-warn">Upcoming date</span>
+          </div>
+          <p class="muted" style="font-size:0.84375rem;">
+            ${detail.scheduledMinutes > 0
+              ? `${U.formatHoursMinutes(detail.scheduledMinutes)} scheduled. Planned sessions only count toward progress after that date arrives and you mark them done.`
+              : 'Future dates cannot show completed study activity.'}
+          </p>
+        </div>
+      `;
+    }
+
+    if (!detail.isActive) {
+      return `
+        <div class="cal-detail-card">
+          <div class="cal-detail-head">
+            <strong>${U.escapeHtml(label)}${isToday ? ' (Today)' : ''}</strong>
+            <span class="chip" style="background:var(--bg-surface);border:1px solid var(--border-subtle);color:var(--text-muted);">Inactive</span>
+          </div>
+          <p class="muted" style="font-size:0.84375rem;">
+            ${detail.scheduledMinutes > 0
+              ? `No completed activity yet (${U.formatHoursMinutes(detail.scheduledMinutes)} planned). Mark a session done or complete a focus sprint to activate this day.`
+              : 'No qualifying study activity recorded on this date.'}
+          </p>
+        </div>
+      `;
     }
 
     return `
-      <div class="heatmap-wrap">
-        <div class="heatmap-grid">${cols.join('')}</div>
-      </div>
-      <div class="heatmap-legend">
-        <span>Less</span>
-        <div class="heatmap-cell"></div>
-        <div class="heatmap-cell lvl-1"></div>
-        <div class="heatmap-cell lvl-2"></div>
-        <div class="heatmap-cell lvl-3"></div>
-        <div class="heatmap-cell lvl-4"></div>
-        <span>Goal met</span>
+      <div class="cal-detail-card active">
+        <div class="cal-detail-head">
+          <strong>${U.escapeHtml(label)}${isToday ? ' (Today)' : ''}</strong>
+          <span class="chip chip-done">Active day · ${U.formatHoursMinutes(detail.studyMinutes)}</span>
+        </div>
+        <div class="cal-detail-metrics">
+          <span><strong>${detail.completedSessions}</strong> completed session${detail.completedSessions === 1 ? '' : 's'}</span>
+          <span><strong>${detail.focusSessions}</strong> focus sprint${detail.focusSessions === 1 ? '' : 's'}</span>
+          <span><strong>${detail.completedTasks}</strong> task${detail.completedTasks === 1 ? '' : 's'} done</span>
+        </div>
       </div>
     `;
   }
 
-  function renderCharts(state) {
+  function buildCalendarHtml(state, activityIdx) {
+    const monthData = U.getMonthStats(state, calYear, calMonth, activityIdx);
+    const currentStreak = U.calculateStreak(state, activityIdx);
+    const longestStreak = U.calculateLongestStreak(state, activityIdx);
+    const todayStr = activityIdx.todayStr;
+    const isCurrentMonth = calYear === new Date().getFullYear() && calMonth === new Date().getMonth();
+
+    const blanks = Array.from({ length: monthData.leadingBlanks }, () => `<div class="cal-cell-blank" aria-hidden="true"></div>`).join('');
+    const days = monthData.cells.map((cell) => {
+      const cls = [
+        'cal-day',
+        `lvl-${cell.level}`,
+        cell.isFuture ? 'is-future' : '',
+        cell.dateStr === todayStr ? 'is-today' : '',
+        cell.dateStr === selectedDateStr ? 'is-selected' : ''
+      ].filter(Boolean).join(' ');
+      const tip = U.escapeHtml(buildDayTooltip(cell));
+      const subLabel = cell.isActive && cell.studyMinutes > 0
+        ? `<span class="cal-day-mins">${U.formatHoursMinutes(cell.studyMinutes)}</span>`
+        : '';
+      return `
+        <button type="button" class="${cls}" data-cal-date="${cell.dateStr}" title="${tip}" aria-label="${tip}" aria-pressed="${cell.dateStr === selectedDateStr ? 'true' : 'false'}">
+          <span class="cal-day-num">${cell.day}</span>
+          ${subLabel}
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <article class="card" style="margin-top:16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Study Consistency Calendar</h2>
+            <p class="card-subtitle">Local calendar month view showing only your actual qualifying study activity</p>
+          </div>
+          <div class="cal-nav-group">
+            <div class="date-nav">
+              <button type="button" class="icon-btn sm" id="calPrevMonth" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+              <span class="date-nav-label">${U.escapeHtml(monthData.monthLabel)}</span>
+              <button type="button" class="icon-btn sm" id="calNextMonth" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+            </div>
+            ${isCurrentMonth ? '' : `<button type="button" class="btn btn-ghost btn-sm" id="calTodayBtn">Today</button>`}
+          </div>
+        </div>
+
+        <div class="cal-summary-strip">
+          <span class="chip chip-warn"><i data-lucide="clock"></i>${U.formatHoursMinutes(monthData.totalMinutes)} this month</span>
+          <span class="chip chip-done"><i data-lucide="calendar-check"></i>${monthData.activeDays} active day${monthData.activeDays === 1 ? '' : 's'}</span>
+          <span class="chip chip-warn"><i data-lucide="flame"></i>Current streak: ${currentStreak}d</span>
+          <span class="chip chip-done"><i data-lucide="award"></i>Best streak: ${longestStreak}d</span>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          ${WEEKDAY_HEADERS.map((w) => `<span>${w}</span>`).join('')}
+        </div>
+        <div class="cal-grid" role="grid" aria-label="${U.escapeHtml(monthData.monthLabel)} study consistency calendar">
+          ${blanks}${days}
+        </div>
+
+        <div class="cal-footer-bar">
+          <p class="cal-rule-note">Counts completed study sessions, completed Pomodoro sprints, and completed tasks (by completion date). Pending items, paused/unstarted timers, and future dates never count.</p>
+          <div class="heatmap-legend" style="margin-top:0;">
+            <span>Inactive</span>
+            <span class="heatmap-cell" title="No qualifying activity"></span>
+            <span class="heatmap-cell lvl-1" title="Light activity or completed task"></span>
+            <span class="heatmap-cell lvl-2" title="35–64% of daily goal"></span>
+            <span class="heatmap-cell lvl-3" title="65–99% of daily goal"></span>
+            <span class="heatmap-cell lvl-4" title="Daily goal met (100%+)"></span>
+            <span>Goal met</span>
+            <span class="heatmap-cell future" title="Upcoming date"></span>
+            <span>Future</span>
+          </div>
+        </div>
+
+        <div id="calDetailHost">${renderSelectedDayDetail(state, activityIdx)}</div>
+      </article>
+    `;
+  }
+
+  function renderCharts(state, activityIdx) {
     destroyCharts();
     if (typeof Chart === 'undefined') return;
 
@@ -69,7 +176,7 @@
     const gridColor = isDark ? 'rgba(255,214,194,0.09)' : 'rgba(115,84,71,0.09)';
     const tickColor = isDark ? '#C8B5A8' : '#735447';
     const numDays = period === 'weekly' ? 7 : 30;
-    const stats = U.getLastNDaysStats(state, numDays);
+    const stats = U.getLastNDaysStats(state, numDays, activityIdx);
     const dateSet = new Set(stats.map((s) => s.dateStr));
 
     const tooltipStyle = {
@@ -182,10 +289,10 @@
       }
     }
 
-    // 3. Scheduled vs Completed Hours (Last 7 days always clear)
+    // 3. Scheduled vs Completed Hours (Last 7 days)
     const compEl = document.getElementById('analyticsCompareChart');
     if (compEl) {
-      const compStats = U.getLastNDaysStats(state, 7);
+      const compStats = U.getLastNDaysStats(state, 7, activityIdx);
       charts.push(new Chart(compEl, {
         type: 'bar',
         data: {
@@ -254,27 +361,104 @@
     }
   }
 
+  function bindCalendarEvents(container, app, activityIdx) {
+    container.querySelector('#calPrevMonth')?.addEventListener('click', () => {
+      calMonth -= 1;
+      if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+      render(container, app);
+    });
+    container.querySelector('#calNextMonth')?.addEventListener('click', () => {
+      calMonth += 1;
+      if (calMonth > 11) { calMonth = 0; calYear += 1; }
+      render(container, app);
+    });
+    container.querySelector('#calTodayBtn')?.addEventListener('click', () => {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDateStr = localDateStr(now);
+      render(container, app);
+    });
+    container.querySelectorAll('[data-cal-date]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedDateStr = btn.dataset.calDate;
+        container.querySelectorAll('[data-cal-date]').forEach((b) => {
+          const sel = b.dataset.calDate === selectedDateStr;
+          b.classList.toggle('is-selected', sel);
+          b.setAttribute('aria-pressed', String(sel));
+        });
+        const host = container.querySelector('#calDetailHost');
+        if (host) host.innerHTML = renderSelectedDayDetail(app.state, activityIdx);
+      });
+    });
+  }
+
   function render(container, app) {
     const state = app.state;
-    const todayMins = U.getStudyMinutesForDate(state, localDateStr());
-    const weekMins = U.getLastNDaysStats(state, 7).reduce((a, d) => a + d.minutes, 0);
-    const monthMins = U.getLastNDaysStats(state, 30).reduce((a, d) => a + d.minutes, 0);
-    const weeklyProd = U.calculateWeeklyProductivity(state);
-    const streak = U.calculateStreak(state);
-    const tasksDone = state.tasks.filter((t) => t.completed).length;
-    const totalStudyAll = state.sessions.filter((s) => s.completed).reduce((a, s) => a + (Number(s.durationMinutes) || 0), 0)
-      + state.timerHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
+    const activityIdx = U.buildActivityIndex(state);
+    const todayStr = activityIdx.todayStr;
+    const todayMins = U.getStudyMinutesForDate(state, todayStr, activityIdx);
+    const weekMins = U.getLastNDaysStats(state, 7, activityIdx).reduce((a, d) => a + d.minutes, 0);
+    const monthMins = U.getLastNDaysStats(state, 30, activityIdx).reduce((a, d) => a + d.minutes, 0);
+    const totalStudyAll = U.getTotalCompletedStudyMinutes(state, activityIdx);
+    const totalActiveDays = U.getActiveStudyDaysCount(state, null, activityIdx);
+    const weeklyProd = U.calculateWeeklyProductivity(state, activityIdx);
+    const streak = U.calculateStreak(state, activityIdx);
+    let completedSessionsAll = 0;
+    let completedFocusAll = 0;
+    let completedTasksAll = 0;
+    for (const b of activityIdx.byDate.values()) {
+      if (!b.isFuture) {
+        completedSessionsAll += b.completedSessions;
+        completedFocusAll += b.focusSessions;
+        completedTasksAll += b.completedTasks;
+      }
+    }
+    const totalCompletedCount = completedSessionsAll + completedFocusAll;
 
-    if (totalStudyAll === 0 && state.tasks.length === 0 && state.sessions.length === 0) {
+    const kpiHtml = `
+      <section class="stats-grid">
+        <article class="stat-card accent-terracotta">
+          <div class="stat-top"><span class="stat-label">Today’s Study Hours</span><span class="stat-icon terracotta"><i data-lucide="sun"></i></span></div>
+          <div class="stat-value">${U.formatHoursDecimal(todayMins)}</div>
+          <div class="stat-foot">${U.formatHoursMinutes(todayMins)} logged today</div>
+        </article>
+        <article class="stat-card accent-butter">
+          <div class="stat-top"><span class="stat-label">Last 7 Days</span><span class="stat-icon butter"><i data-lucide="calendar-days"></i></span></div>
+          <div class="stat-value">${U.formatHoursDecimal(weekMins)}</div>
+          <div class="stat-foot">${weeklyProd}% of weekly target</div>
+        </article>
+        <article class="stat-card accent-sage">
+          <div class="stat-top"><span class="stat-label">Active Study Days</span><span class="stat-icon sage"><i data-lucide="bar-chart-3"></i></span></div>
+          <div class="stat-value">${totalActiveDays}</div>
+          <div class="stat-foot">${U.formatHoursDecimal(monthMins)} in last 30 days · ${U.formatHoursDecimal(totalStudyAll)} total</div>
+        </article>
+        <article class="stat-card accent-peach">
+          <div class="stat-top"><span class="stat-label">Streak &amp; Sessions</span><span class="stat-icon coral"><i data-lucide="flame"></i></span></div>
+          <div class="stat-value">${streak}d</div>
+          <div class="stat-foot">${totalCompletedCount} completed session${totalCompletedCount === 1 ? '' : 's'} · ${completedTasksAll} task${completedTasksAll === 1 ? '' : 's'} done</div>
+        </article>
+      </section>
+    `;
+
+    const hasAnyChartData = totalStudyAll > 0 || state.tasks.length > 0 || state.sessions.length > 0;
+    if (!hasAnyChartData) {
       destroyCharts();
-      container.innerHTML = `<div class="card">${U.emptyStateHtml({
-        img: 'empty-goals.svg',
-        title: 'Your progress will appear here once you start studying.',
-        text: 'Complete your first study session, task, or Pomodoro sprint to see real charts, streaks, and subject breakdowns.',
-        ctaLabel: 'Add Study Session',
-        ctaId: 'anEmptyAddSession'
-      })}</div>`;
+      container.innerHTML = `
+        ${kpiHtml}
+        <div class="card">
+          ${U.emptyStateHtml({
+            img: 'empty-goals.svg',
+            title: 'Your progress will appear here once you start studying.',
+            text: 'Complete a study session, Pomodoro sprint, or task to see real charts, streaks, and subject breakdowns. Nothing is ever fabricated.',
+            ctaLabel: 'Add Study Session',
+            ctaId: 'anEmptyAddSession'
+          })}
+        </div>
+        ${buildCalendarHtml(state, activityIdx)}
+      `;
       container.querySelector('#anEmptyAddSession')?.addEventListener('click', () => global.StudyBloomSchedule.openSessionModal(app));
+      bindCalendarEvents(container, app, activityIdx);
       U.refreshIcons(container);
       return;
     }
@@ -290,28 +474,7 @@
         <span class="chip chip-done"><i data-lucide="trending-up"></i>Weekly productivity: ${weeklyProd}%</span>
       </div>
 
-      <section class="stats-grid">
-        <article class="stat-card accent-terracotta">
-          <div class="stat-top"><span class="stat-label">Daily Study Hours</span><span class="stat-icon terracotta"><i data-lucide="sun"></i></span></div>
-          <div class="stat-value">${U.formatHoursDecimal(todayMins)}</div>
-          <div class="stat-foot">${U.formatHoursMinutes(todayMins)} logged today</div>
-        </article>
-        <article class="stat-card accent-butter">
-          <div class="stat-top"><span class="stat-label">Weekly Study Hours</span><span class="stat-icon butter"><i data-lucide="calendar-days"></i></span></div>
-          <div class="stat-value">${U.formatHoursDecimal(weekMins)}</div>
-          <div class="stat-foot">${weeklyProd}% of weekly target</div>
-        </article>
-        <article class="stat-card accent-sage">
-          <div class="stat-top"><span class="stat-label">Monthly Study Hours</span><span class="stat-icon sage"><i data-lucide="bar-chart-3"></i></span></div>
-          <div class="stat-value">${U.formatHoursDecimal(monthMins)}</div>
-          <div class="stat-foot">Across last 30 days</div>
-        </article>
-        <article class="stat-card accent-peach">
-          <div class="stat-top"><span class="stat-label">Focus &amp; Streaks</span><span class="stat-icon coral"><i data-lucide="flame"></i></span></div>
-          <div class="stat-value">${streak}d</div>
-          <div class="stat-foot">${state.timerHistory.length} focus sprints · ${tasksDone} tasks done</div>
-        </article>
-      </section>
+      ${kpiHtml}
 
       <div class="analytics-charts-grid">
         <article class="card">
@@ -365,16 +528,7 @@
         </article>
       </div>
 
-      <article class="card" style="margin-top:16px;">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">12-Week Study Consistency Calendar</h2>
-            <p class="card-subtitle">Every square reflects your actual completed study time relative to your daily goal</p>
-          </div>
-          <span class="chip chip-done"><i data-lucide="award"></i>Best streak: ${U.calculateLongestStreak(state)} days</span>
-        </div>
-        ${buildHeatmapHtml(state)}
-      </article>
+      ${buildCalendarHtml(state, activityIdx)}
     `;
 
     container.querySelectorAll('[data-an-period]').forEach((b) => {
@@ -384,9 +538,9 @@
       });
     });
 
+    bindCalendarEvents(container, app, activityIdx);
     U.refreshIcons(container);
-    // Wait a tick for layout to finalize canvas width
-    requestAnimationFrame(() => renderCharts(state));
+    requestAnimationFrame(() => renderCharts(state, activityIdx));
   }
 
   global.StudyBloomAnalytics = { render };

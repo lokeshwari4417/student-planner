@@ -135,19 +135,25 @@
         ? Math.max(1, Math.round(overrideMinutes))
         : Math.max(1, Math.round(finishedDurationSec / 60));
       const validSubj = U.getSubject(app.state, finishedSubjectId);
-      const dateStr = completionDate || localDateStr();
+      const todayNow = localDateStr();
+      const dateStr = (completionDate && completionDate <= todayNow) ? completionDate : todayNow;
 
-      Storage.createRecord(app.state, 'timerHistory', {
-        subjectId: validSubj ? validSubj.id : '',
-        mode: 'focus',
-        durationMinutes: mins,
-        completedAt: new Date().toISOString(),
-        date: dateStr,
-        note: validSubj ? `Focus sprint · ${validSubj.name}` : 'Deep focus sprint'
-      });
+      // Cross-tab / duplicate-save guard using session token
+      const alreadySaved = app.state.timerHistory.some((h) => h.sessionToken === token);
+      if (!alreadySaved) {
+        Storage.createRecord(app.state, 'timerHistory', {
+          subjectId: validSubj ? validSubj.id : '',
+          mode: 'focus',
+          durationMinutes: mins,
+          completedAt: new Date().toISOString(),
+          date: dateStr,
+          note: validSubj ? `Focus sprint · ${validSubj.name}` : 'Deep focus sprint',
+          sessionToken: token
+        });
+      }
 
       U.fireConfetti(75);
-      U.showToast(`Focus sprint complete! +${mins} min recorded.`, 'success', 4200);
+      U.showToast(alreadySaved ? 'Focus sprint was already recorded.' : `Focus sprint complete! +${mins} min recorded.`, 'success', 4200);
       notifyBrowser('StudyBloom — Focus complete!', `Logged ${mins} minutes${validSubj ? ` for ${validSubj.name}` : ''}.`);
       timer.msgIndex = (timer.msgIndex + 1) % U.TIMER_MESSAGES.length;
       timer.remainingSec = timer.durationSec;
@@ -240,9 +246,11 @@
     if (saved.running && Number(saved.endTimestamp) > 0) {
       const left = (Number(saved.endTimestamp) - Date.now()) / 1000;
       if (left <= 0) {
-        // Timer finished while page was closed — record once using the original finish date!
+        // Timer finished while page was closed — record once using local finish date (clamped to today)
         timer.endTimestamp = Number(saved.endTimestamp);
-        const finishDate = localDateStr(new Date(Number(saved.endTimestamp)));
+        const rawFinish = localDateStr(new Date(Number(saved.endTimestamp)));
+        const todayNow = localDateStr();
+        const finishDate = rawFinish > todayNow ? todayNow : rawFinish;
         completeSession(null, finishDate);
       } else {
         timer.running = true;
@@ -279,10 +287,14 @@
     }
 
     const todayStr = localDateStr();
-    const todayHistory = state.timerHistory.filter((t) => t.date === todayStr);
-    const todayFocusMins = todayHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
-    const totalFocusMins = state.timerHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
-    const recentLogs = [...state.timerHistory]
+    const todayHistory = state.timerHistory.filter((t) => U.getTimerLocalDate(t) === todayStr && U.isValidDuration(t.durationMinutes));
+    const allValidHistory = state.timerHistory.filter((t) => {
+      const ds = U.getTimerLocalDate(t);
+      return ds && ds <= todayStr && U.isValidDuration(t.durationMinutes);
+    });
+    const todayFocusMins = todayHistory.reduce((a, t) => a + Math.round(Number(t.durationMinutes)), 0);
+    const totalFocusMins = allValidHistory.reduce((a, t) => a + Math.round(Number(t.durationMinutes)), 0);
+    const recentLogs = [...allValidHistory]
       .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))
       .slice(0, 7);
 
@@ -359,7 +371,7 @@
               </div>
               <div class="mini-metric">
                 <strong>${U.formatHoursMinutes(totalFocusMins)}</strong>
-                <span>All time (${state.timerHistory.length})</span>
+                <span>All time (${allValidHistory.length})</span>
               </div>
             </div>
           </section>

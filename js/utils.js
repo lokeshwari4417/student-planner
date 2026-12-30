@@ -87,10 +87,23 @@
   }
 
   function parseLocalDate(dateStr) {
-    if (!dateStr) return null;
+    if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
     const [y, m, d] = dateStr.split('-').map(Number);
     if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d);
+    const dt = new Date(y, m - 1, d);
+    // Reject rolled calendar dates like 2026-02-31
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return dt;
+  }
+
+  // Exact integer calendar day difference (b - a), immune to DST 23h/25h transitions
+  function calendarDayDiff(dateStrA, dateStrB) {
+    const a = parseLocalDate(dateStrA);
+    const b = parseLocalDate(dateStrB);
+    if (!a || !b) return null;
+    const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((utcB - utcA) / 86400000);
   }
 
   function formatReadableDate(dateStr, opts = {}) {
@@ -102,11 +115,7 @@
   }
 
   function daysUntil(dateStr) {
-    const target = parseLocalDate(dateStr);
-    if (!target) return null;
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return Math.round((target - today) / 86400000);
+    return calendarDayDiff(localDateStr(), dateStr);
   }
 
   function getGreeting() {
@@ -182,56 +191,203 @@
   }
 
   // =========================================================================
-  // Honest, Single-Source-of-Truth Study Metrics
+  // Honest, Single-Source-of-Truth Study History & Activity Index
+  // Qualifying activity on date <= todayStr:
+  //   1. Completed study session (valid positive duration)
+  //   2. Completed Pomodoro focus sprint (valid positive duration)
+  //   3. Completed task (grouped strictly by completedAt local calendar date)
+  // Pending tasks, paused/unstarted timers, invalid durations & future dates NEVER count.
   // =========================================================================
-  function getStudyMinutesForDate(state, dateStr) {
-    let total = 0;
-    for (const s of state.sessions) {
-      if (s.completed && s.date === dateStr) {
-        total += Number(s.durationMinutes) || minutesBetween(s.startTime, s.endTime) || 0;
+  function isValidDuration(mins) {
+    const n = Number(mins);
+    return Number.isFinite(n) && n > 0 && n <= 1440;
+  }
+
+  function getSessionDurationMinutes(s) {
+    const computed = minutesBetween(s?.startTime, s?.endTime);
+    if (isValidDuration(computed)) return computed;
+    return isValidDuration(s?.durationMinutes) ? Math.round(Number(s.durationMinutes)) : 0;
+  }
+
+  function getTimerLocalDate(t) {
+    if (t && typeof t.date === 'string' && parseLocalDate(t.date)) return t.date;
+    if (t && typeof t.completedAt === 'string') {
+      const parsed = new Date(t.completedAt);
+      if (!Number.isNaN(parsed.getTime())) return localDateStr(parsed);
+    }
+    return null;
+  }
+
+  function getTaskCompletedLocalDate(t) {
+    if (!t || !t.completed || typeof t.completedAt !== 'string') return null;
+    const parsed = new Date(t.completedAt);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return localDateStr(parsed);
+  }
+
+  function computeIntensityLevel(studyMinutes, completedTasks, goalMins) {
+    if (studyMinutes <= 0 && completedTasks <= 0) return 0;
+    if (studyMinutes <= 0) return 1; // Completed task only
+    const ratio = studyMinutes / Math.max(15, goalMins);
+    if (ratio >= 1) return 4;
+    if (ratio >= 0.65) return 3;
+    if (ratio >= 0.35) return 2;
+    return 1;
+  }
+
+  function emptyDayBucket(dateStr, todayStr) {
+    return {
+      dateStr,
+      studyMinutes: 0,
+      scheduledMinutes: 0,
+      completedSessions: 0,
+      focusSessions: 0,
+      completedTasks: 0,
+      isActive: false,
+      level: 0,
+      isFuture: dateStr > todayStr
+    };
+  }
+
+  function buildActivityIndex(state) {
+    const todayStr = localDateStr();
+    const goalMins = Math.max(15, Number(state?.settings?.dailyStudyGoalMinutes) || 180);
+    const byDate = new Map();
+    const ensure = (ds) => {
+      if (!byDate.has(ds)) byDate.set(ds, emptyDayBucket(ds, todayStr));
+      return byDate.get(ds);
+    };
+
+    const seenSess = new Set();
+    for (const s of state?.sessions || []) {
+      if (!s || typeof s.id !== 'string' || seenSess.has(s.id)) continue;
+      if (!parseLocalDate(s.date)) continue;
+      const dur = getSessionDurationMinutes(s);
+      if (dur <= 0) continue;
+      seenSess.add(s.id);
+
+      const bucket = ensure(s.date);
+      bucket.scheduledMinutes += dur;
+      // Only genuinely completed sessions on today or past dates count as historical study activity
+      if (s.completed && s.date <= todayStr) {
+        bucket.studyMinutes += dur;
+        bucket.completedSessions += 1;
       }
     }
-    for (const t of state.timerHistory) {
-      if (t.date === dateStr) {
-        total += Number(t.durationMinutes) || 0;
+
+    const seenTimer = new Set();
+    const seenTokens = new Set();
+    for (const t of state?.timerHistory || []) {
+      if (!t || typeof t.id !== 'string' || seenTimer.has(t.id)) continue;
+      if (t.sessionToken) {
+        if (seenTokens.has(t.sessionToken)) continue;
+        seenTokens.add(t.sessionToken);
       }
+      const ds = getTimerLocalDate(t);
+      if (!ds || ds > todayStr) continue;
+      if (!isValidDuration(t.durationMinutes)) continue;
+      seenTimer.add(t.id);
+
+      const bucket = ensure(ds);
+      bucket.studyMinutes += Math.round(Number(t.durationMinutes));
+      bucket.focusSessions += 1;
+    }
+
+    const seenTasks = new Set();
+    for (const t of state?.tasks || []) {
+      if (!t || typeof t.id !== 'string' || seenTasks.has(t.id)) continue;
+      const ds = getTaskCompletedLocalDate(t);
+      if (!ds || ds > todayStr) continue;
+      seenTasks.add(t.id);
+
+      ensure(ds).completedTasks += 1;
+    }
+
+    const activeDates = [];
+    for (const bucket of byDate.values()) {
+      if (!bucket.isFuture && (bucket.studyMinutes > 0 || bucket.completedTasks > 0)) {
+        bucket.isActive = true;
+        bucket.level = computeIntensityLevel(bucket.studyMinutes, bucket.completedTasks, goalMins);
+        activeDates.push(bucket.dateStr);
+      }
+    }
+    activeDates.sort();
+
+    return { todayStr, goalMins, byDate, activeDates };
+  }
+
+  function getActivityForDate(state, dateStr, index = null) {
+    const idx = index || buildActivityIndex(state);
+    if (!parseLocalDate(dateStr)) return emptyDayBucket(dateStr, idx.todayStr);
+    return idx.byDate.get(dateStr) || emptyDayBucket(dateStr, idx.todayStr);
+  }
+
+  function getStudyMinutesForDate(state, dateStr, index = null) {
+    return getActivityForDate(state, dateStr, index).studyMinutes;
+  }
+
+  function getScheduledMinutesForDate(state, dateStr, index = null) {
+    return getActivityForDate(state, dateStr, index).scheduledMinutes;
+  }
+
+  function getTotalCompletedStudyMinutes(state, index = null) {
+    const idx = index || buildActivityIndex(state);
+    let total = 0;
+    for (const b of idx.byDate.values()) {
+      if (!b.isFuture) total += b.studyMinutes;
     }
     return total;
   }
 
-  function getScheduledMinutesForDate(state, dateStr) {
-    let total = 0;
-    for (const s of state.sessions) {
-      if (s.date === dateStr) {
-        total += Number(s.durationMinutes) || minutesBetween(s.startTime, s.endTime) || 0;
-      }
+  function getActiveStudyDaysCount(state, dateSet = null, index = null) {
+    const idx = index || buildActivityIndex(state);
+    if (!dateSet) return idx.activeDates.length;
+    let count = 0;
+    for (const ds of idx.activeDates) {
+      if (dateSet.has(ds)) count++;
     }
-    return total;
+    return count;
   }
 
   function getSubjectMinutes(state, subjectId, dateSet = null) {
+    const todayStr = localDateStr();
     let total = 0;
-    for (const s of state.sessions) {
-      if (s.completed && s.subjectId === subjectId && (!dateSet || dateSet.has(s.date))) {
-        total += Number(s.durationMinutes) || minutesBetween(s.startTime, s.endTime) || 0;
-      }
+    const seenSess = new Set();
+    for (const s of state?.sessions || []) {
+      if (!s || typeof s.id !== 'string' || seenSess.has(s.id)) continue;
+      if (!s.completed || s.subjectId !== subjectId || !parseLocalDate(s.date) || s.date > todayStr) continue;
+      if (dateSet && !dateSet.has(s.date)) continue;
+      const dur = getSessionDurationMinutes(s);
+      if (dur <= 0) continue;
+      seenSess.add(s.id);
+      total += dur;
     }
-    for (const t of state.timerHistory) {
-      if (t.subjectId === subjectId && (!dateSet || dateSet.has(t.date))) {
-        total += Number(t.durationMinutes) || 0;
+    const seenTimer = new Set();
+    const seenTokens = new Set();
+    for (const t of state?.timerHistory || []) {
+      if (!t || typeof t.id !== 'string' || seenTimer.has(t.id)) continue;
+      if (t.sessionToken) {
+        if (seenTokens.has(t.sessionToken)) continue;
+        seenTokens.add(t.sessionToken);
       }
+      const ds = getTimerLocalDate(t);
+      if (!ds || ds > todayStr || t.subjectId !== subjectId) continue;
+      if (dateSet && !dateSet.has(ds)) continue;
+      if (!isValidDuration(t.durationMinutes)) continue;
+      seenTimer.add(t.id);
+      total += Math.round(Number(t.durationMinutes));
     }
     return total;
   }
 
-  function getLastNDaysStats(state, numDays = 7) {
+  function getLastNDaysStats(state, numDays = 7, index = null) {
+    const idx = index || buildActivityIndex(state);
     const today = new Date();
     const days = [];
     for (let i = numDays - 1; i >= 0; i--) {
       const d = addDays(today, -i);
       const dateStr = localDateStr(d);
-      const minutes = getStudyMinutesForDate(state, dateStr);
-      const scheduled = getScheduledMinutesForDate(state, dateStr);
+      const bucket = getActivityForDate(state, dateStr, idx);
       days.push({
         date: d,
         dateStr,
@@ -239,29 +395,77 @@
           ? d.toLocaleDateString(undefined, { weekday: 'short' })
           : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
         shortDay: d.toLocaleDateString(undefined, { weekday: 'short' }),
-        minutes,
-        hours: Number((minutes / 60).toFixed(2)),
-        scheduledMinutes: scheduled,
-        scheduledHours: Number((scheduled / 60).toFixed(2))
+        minutes: bucket.studyMinutes,
+        hours: Number((bucket.studyMinutes / 60).toFixed(2)),
+        scheduledMinutes: bucket.scheduledMinutes,
+        scheduledHours: Number((bucket.scheduledMinutes / 60).toFixed(2)),
+        completedSessions: bucket.completedSessions,
+        focusSessions: bucket.focusSessions,
+        completedTasks: bucket.completedTasks,
+        isActive: bucket.isActive
       });
     }
     return days;
   }
 
-  function hasStudyActivityOnDate(state, dateStr) {
-    return getStudyMinutesForDate(state, dateStr) >= 15 ||
-      state.tasks.some((t) => t.completed && t.completedAt && localDateStr(new Date(t.completedAt)) === dateStr);
+  function getMonthStats(state, year, monthIndex, index = null) {
+    const idx = index || buildActivityIndex(state);
+    const first = new Date(year, monthIndex, 1);
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    // Monday-first grid offset (Mon=0 ... Sun=6)
+    const leadingBlanks = (first.getDay() + 6) % 7;
+    const cells = [];
+    let totalMinutes = 0;
+    let completedSessions = 0;
+    let focusSessions = 0;
+    let completedTasks = 0;
+    let activeDays = 0;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateObj = new Date(year, monthIndex, day);
+      const dateStr = localDateStr(dateObj);
+      const bucket = getActivityForDate(state, dateStr, idx);
+      cells.push({ day, ...bucket });
+      if (!bucket.isFuture) {
+        totalMinutes += bucket.studyMinutes;
+        completedSessions += bucket.completedSessions;
+        focusSessions += bucket.focusSessions;
+        completedTasks += bucket.completedTasks;
+        if (bucket.isActive) activeDays++;
+      }
+    }
+
+    return {
+      year,
+      monthIndex,
+      monthLabel: first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      daysInMonth,
+      leadingBlanks,
+      cells,
+      totalMinutes,
+      completedSessions,
+      focusSessions,
+      completedTasks,
+      activeDays
+    };
   }
 
-  function calculateStreak(state) {
-    const today = new Date();
-    const todayStr = localDateStr(today);
-    let streak = 0;
-    let cursorOffset = hasStudyActivityOnDate(state, todayStr) ? 0 : 1;
+  function hasStudyActivityOnDate(state, dateStr, index = null) {
+    return getActivityForDate(state, dateStr, index).isActive;
+  }
 
-    while (cursorOffset < 365) {
+  function calculateStreak(state, index = null) {
+    const idx = index || buildActivityIndex(state);
+    const today = parseLocalDate(idx.todayStr);
+    if (!today) return 0;
+
+    // Allow active streak ending yesterday if student hasn't logged activity yet today
+    let cursorOffset = hasStudyActivityOnDate(state, idx.todayStr, idx) ? 0 : 1;
+    let streak = 0;
+
+    while (cursorOffset < 3650) {
       const ds = localDateStr(addDays(today, -cursorOffset));
-      if (hasStudyActivityOnDate(state, ds)) {
+      if (hasStudyActivityOnDate(state, ds, idx)) {
         streak++;
         cursorOffset++;
       } else {
@@ -271,23 +475,19 @@
     return streak;
   }
 
-  function calculateLongestStreak(state) {
-    const dates = new Set();
-    state.sessions.forEach((s) => { if (s.completed) dates.add(s.date); });
-    state.timerHistory.forEach((t) => { dates.add(t.date); });
-    if (!dates.size) return 0;
+  function calculateLongestStreak(state, index = null) {
+    const idx = index || buildActivityIndex(state);
+    const sorted = idx.activeDates;
+    if (!sorted.length) return 0;
 
-    const sorted = Array.from(dates).sort();
     let best = 1;
     let curr = 1;
     for (let i = 1; i < sorted.length; i++) {
-      const prev = parseLocalDate(sorted[i - 1]);
-      const next = parseLocalDate(sorted[i]);
-      const diff = Math.round((next - prev) / 86400000);
+      const diff = calendarDayDiff(sorted[i - 1], sorted[i]);
       if (diff === 1) {
         curr++;
         if (curr > best) best = curr;
-      } else if (diff > 1) {
+      } else if (diff !== null && diff > 1) {
         curr = 1;
       }
     }
@@ -296,46 +496,52 @@
 
   // Daily Productivity Score (0–100) based on real progress
   function calculateDailyProductivityScore(state) {
-    const todayStr = localDateStr();
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
-    const studiedMins = getStudyMinutesForDate(state, todayStr);
-    const studyPart = Math.min(1, studiedMins / goalMins) * 50;
+    const idx = buildActivityIndex(state);
+    const todayStr = idx.todayStr;
+    const goalMins = idx.goalMins;
+    const todayBucket = getActivityForDate(state, todayStr, idx);
+    const studyPart = Math.min(1, todayBucket.studyMinutes / goalMins) * 50;
 
-    const todaySessions = state.sessions.filter((s) => s.date === todayStr);
+    const todaySessions = (state.sessions || []).filter((s) => s.date === todayStr);
     const sessionPart = todaySessions.length
       ? (todaySessions.filter((s) => s.completed).length / todaySessions.length) * 25
-      : (studiedMins > 0 ? 15 : 0);
+      : (todayBucket.studyMinutes > 0 ? 15 : 0);
 
-    const todayTasks = state.tasks.filter((t) => t.dueDate === todayStr);
-    const completedTodayAny = state.tasks.filter((t) => t.completed && t.completedAt && localDateStr(new Date(t.completedAt)) === todayStr).length;
-    const taskPart = todayTasks.length
-      ? (todayTasks.filter((t) => t.completed).length / todayTasks.length) * 25
-      : (completedTodayAny > 0 ? 25 : 0);
+    const todayDueTasks = (state.tasks || []).filter((t) => t.dueDate === todayStr);
+    const taskPart = todayDueTasks.length
+      ? (todayDueTasks.filter((t) => t.completed).length / todayDueTasks.length) * 25
+      : (todayBucket.completedTasks > 0 ? 25 : 0);
 
     return Math.min(100, Math.round(studyPart + sessionPart + taskPart));
   }
 
   // Weekly Productivity % (last 7 days vs weekly goal)
-  function calculateWeeklyProductivity(state) {
-    const last7 = getLastNDaysStats(state, 7);
+  function calculateWeeklyProductivity(state, index = null) {
+    const last7 = getLastNDaysStats(state, 7, index);
     const mins = last7.reduce((a, d) => a + d.minutes, 0);
     const target = Math.max(60, Number(state.settings.weeklyStudyGoalMinutes) || 1080);
     return Math.min(100, Math.round((mins / target) * 100));
   }
 
-  // Achievement Badges Evaluator
+  // Achievement Badges Evaluator (strictly derived from unified activity index)
   function getAchievements(state) {
-    const totalStudyMins = state.sessions.filter((s) => s.completed).reduce((a, s) => a + (Number(s.durationMinutes) || 0), 0)
-      + state.timerHistory.reduce((a, t) => a + (Number(t.durationMinutes) || 0), 0);
-    const completedTasks = state.tasks.filter((t) => t.completed).length;
-    const completedFocus = state.timerHistory.length;
-    const streak = calculateStreak(state);
-    const longestStreak = calculateLongestStreak(state);
-    const completedGoals = state.goals.filter((g) => g.currentValue >= g.targetValue).length;
-    const todayMins = getStudyMinutesForDate(state, localDateStr());
-    const dailyGoal = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
+    const idx = buildActivityIndex(state);
+    const totalStudyMins = getTotalCompletedStudyMinutes(state, idx);
+    let completedTasks = 0;
+    let completedFocus = 0;
+    for (const b of idx.byDate.values()) {
+      if (!b.isFuture) {
+        completedTasks += b.completedTasks;
+        completedFocus += b.focusSessions;
+      }
+    }
+    const streak = calculateStreak(state, idx);
+    const longestStreak = calculateLongestStreak(state, idx);
+    const completedGoals = (state.goals || []).filter((g) => g.currentValue >= g.targetValue).length;
+    const todayMins = getStudyMinutesForDate(state, idx.todayStr, idx);
+    const dailyGoal = idx.goalMins;
 
-    const defs = [
+    return [
       { id: 'first_bloom', title: 'First Bloom', desc: 'Complete your first study session or focus sprint', icon: 'flower-2', tone: 'peach', unlocked: totalStudyMins > 0, progress: totalStudyMins > 0 ? 100 : 0 },
       { id: 'task_starter', title: 'Task Tamer', desc: 'Check off 2 academic tasks', icon: 'check-circle-2', tone: 'sage', unlocked: completedTasks >= 2, progress: Math.min(100, Math.round((completedTasks / 2) * 100)) },
       { id: 'streak_3', title: 'Three-Day Spark', desc: 'Keep a 3-day study streak alive', icon: 'flame', tone: 'coral', unlocked: Math.max(streak, longestStreak) >= 3, progress: Math.min(100, Math.round((Math.max(streak, longestStreak) / 3) * 100)) },
@@ -345,7 +551,6 @@
       { id: 'daily_hit', title: 'Daily Goal Achiever', desc: 'Reach 100% of today’s study target', icon: 'target', tone: 'coral', unlocked: todayMins >= dailyGoal, progress: Math.min(100, Math.round((todayMins / dailyGoal) * 100)) },
       { id: 'goal_crusher', title: 'Milestone Maker', desc: 'Complete a custom academic goal', icon: 'trophy', tone: 'butter', unlocked: completedGoals >= 1, progress: completedGoals >= 1 ? 100 : 0 }
     ];
-    return defs;
   }
 
   // Animated Number Count-Up
@@ -662,6 +867,7 @@
     formatHoursDecimal,
     formatTime12,
     parseLocalDate,
+    calendarDayDiff,
     formatReadableDate,
     daysUntil,
     getGreeting,
@@ -670,10 +876,19 @@
     renderAvatarHtml,
     findSessionOverlaps,
     getOverlappingSessionIds,
+    isValidDuration,
+    getSessionDurationMinutes,
+    getTimerLocalDate,
+    getTaskCompletedLocalDate,
+    buildActivityIndex,
+    getActivityForDate,
     getStudyMinutesForDate,
     getScheduledMinutesForDate,
+    getTotalCompletedStudyMinutes,
+    getActiveStudyDaysCount,
     getSubjectMinutes,
     getLastNDaysStats,
+    getMonthStats,
     hasStudyActivityOnDate,
     calculateStreak,
     calculateLongestStreak,

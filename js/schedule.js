@@ -197,9 +197,15 @@
     const sess = app.state.sessions.find((s) => s.id === id);
     if (!sess) return;
     const prev = sess.completed;
+    const isFuture = sess.date > localDateStr();
     sess.completed = !sess.completed;
+    const toastMsg = sess.completed
+      ? (isFuture
+        ? `Marked done (future date ${U.formatReadableDate(sess.date)} — counts toward progress on that date).`
+        : `Marked done! Added ${U.formatHoursMinutes(sess.durationMinutes)} to your progress.`)
+      : 'Session moved back to planned.';
     U.showToast(
-      sess.completed ? `Marked done! Added ${U.formatHoursMinutes(sess.durationMinutes)} to your progress.` : 'Session moved back to planned.',
+      toastMsg,
       sess.completed ? 'success' : 'info',
       4600,
       {
@@ -210,7 +216,7 @@
         }
       }
     );
-    app.commit({ checkGoals: sess.completed });
+    app.commit({ checkGoals: sess.completed && !isFuture });
   }
 
   async function deleteSession(app, id) {

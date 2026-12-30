@@ -9,6 +9,7 @@
   const STORAGE_KEY = 'studybloom_data_v1';
   const TIMER_STATE_KEY = 'studybloom_timer_state_v1';
   const CORRUPT_BACKUP_KEY = 'studybloom_data_corrupt_backup';
+  const LEGACY_BACKUP_KEY = 'studybloom_legacy_cleanup_backup';
   const SCHEMA_VERSION = 2;
 
   const COLLECTIONS = ['subjects', 'sessions', 'tasks', 'goals', 'exams', 'timerHistory'];
@@ -31,6 +32,13 @@
   function isLegacyDemoId(id) {
     if (typeof id !== 'string') return false;
     return LEGACY_DEMO_IDS.has(id) || /^sess_seed_\d+_\d+$/.test(id) || /^tmr_seed_\d+_\d+$/.test(id);
+  }
+
+  function isValidDateStr(str) {
+    if (typeof str !== 'string' || !DATE_RE.test(str)) return false;
+    const [y, m, d] = str.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
   }
 
   function localDateStr(date = new Date()) {
@@ -174,7 +182,7 @@
 
     const validSessions = dedupeById(
       raw.sessions
-        .filter((x) => x && typeof x.id === 'string' && DATE_RE.test(x.date) && TIME_RE.test(x.startTime) && TIME_RE.test(x.endTime))
+        .filter((x) => x && typeof x.id === 'string' && isValidDateStr(x.date) && TIME_RE.test(x.startTime) && TIME_RE.test(x.endTime))
         .map((x) => {
           const dur = minutesBetween(x.startTime, x.endTime);
           return {
@@ -200,7 +208,7 @@
           id: t.id.trim(),
           title: String(t.title).trim().slice(0, 160),
           subjectId: subjectIds.has(t.subjectId) ? t.subjectId : '',
-          dueDate: DATE_RE.test(t.dueDate) ? t.dueDate : localDateStr(),
+          dueDate: isValidDateStr(t.dueDate) ? t.dueDate : localDateStr(),
           priority: VALID_PRIORITIES.includes(t.priority) ? t.priority : 'medium',
           completed: Boolean(t.completed),
           completedAt: typeof t.completedAt === 'string' ? t.completedAt : null,
@@ -221,7 +229,7 @@
           currentValue: Math.max(0, Number(g.currentValue) || 0),
           targetValue: Math.max(1, Number(g.targetValue) || 10),
           unit: typeof g.unit === 'string' ? g.unit.trim().slice(0, 30) : 'items',
-          targetDate: DATE_RE.test(g.targetDate) ? g.targetDate : '',
+          targetDate: isValidDateStr(g.targetDate) ? g.targetDate : '',
           notes: typeof g.notes === 'string' ? g.notes.trim().slice(0, 300) : '',
           createdAt: typeof g.createdAt === 'string' ? g.createdAt : now
         })),
@@ -230,7 +238,7 @@
 
     const validExams = dedupeById(
       raw.exams
-        .filter((e) => e && typeof e.id === 'string' && typeof e.title === 'string' && e.title.trim() && DATE_RE.test(e.date))
+        .filter((e) => e && typeof e.id === 'string' && typeof e.title === 'string' && e.title.trim() && isValidDateStr(e.date))
         .map((e) => ({
           id: e.id.trim(),
           subjectId: subjectIds.has(e.subjectId) ? e.subjectId : '',
@@ -257,16 +265,20 @@
 
     const validTimerHistory = dedupeById(
       raw.timerHistory
-        .filter((h) => h && typeof h.id === 'string' && DATE_RE.test(h.date))
-        .map((h) => ({
-          id: h.id.trim(),
-          subjectId: subjectIds.has(h.subjectId) ? h.subjectId : '',
-          mode: 'focus',
-          durationMinutes: Math.max(1, Math.min(240, Math.round(Number(h.durationMinutes) || 25))),
-          completedAt: typeof h.completedAt === 'string' ? h.completedAt : now,
-          date: h.date,
-          note: typeof h.note === 'string' ? h.note.trim().slice(0, 160) : ''
-        })),
+        .filter((h) => h && typeof h.id === 'string' && (isValidDateStr(h.date) || (typeof h.completedAt === 'string' && !Number.isNaN(new Date(h.completedAt).getTime()))))
+        .map((h) => {
+          const safeDate = isValidDateStr(h.date) ? h.date : localDateStr(new Date(h.completedAt));
+          return {
+            id: h.id.trim(),
+            subjectId: subjectIds.has(h.subjectId) ? h.subjectId : '',
+            mode: 'focus',
+            durationMinutes: Math.max(1, Math.min(240, Math.round(Number(h.durationMinutes) || 25))),
+            completedAt: typeof h.completedAt === 'string' ? h.completedAt : now,
+            date: safeDate,
+            note: typeof h.note === 'string' ? h.note.trim().slice(0, 160) : '',
+            ...(typeof h.sessionToken === 'string' && h.sessionToken ? { sessionToken: h.sessionToken.slice(0, 80) } : {})
+          };
+        }),
       stats
     );
 
@@ -411,7 +423,7 @@
     mergeCollection('tasks');
     mergeCollection('goals');
     mergeCollection('exams');
-    mergeCollection('timerHistory', (h) => `${h.completedAt}|${h.durationMinutes}|${h.subjectId}`);
+    mergeCollection('timerHistory', (h) => h.sessionToken ? `tok:${h.sessionToken}` : `${h.completedAt}|${h.durationMinutes}|${h.subjectId}`);
 
     return { merged, stats };
   }
@@ -439,6 +451,13 @@
       });
     }
     state.meta.seeded = false;
+    // Prune stale celebration/badge caches tied to removed demo records
+    if (removed > 0 && state.meta) {
+      const validGoalIds = new Set(state.goals.map((g) => g.id));
+      state.meta.celebratedGoalIds = (state.meta.celebratedGoalIds || []).filter((id) => validGoalIds.has(id));
+      state.meta.celebratedGoalDates = [];
+      state.meta.unlockedAchievementIds = [];
+    }
     return removed;
   }
 
@@ -453,7 +472,7 @@
   function getStorageUsageBytes() {
     try {
       let total = 0;
-      for (const k of [STORAGE_KEY, TIMER_STATE_KEY, CORRUPT_BACKUP_KEY]) {
+      for (const k of [STORAGE_KEY, TIMER_STATE_KEY, CORRUPT_BACKUP_KEY, LEGACY_BACKUP_KEY]) {
         const val = localStorage.getItem(k);
         if (val) total += val.length * 2;
       }
@@ -464,7 +483,7 @@
   }
 
   function load() {
-    const status = { available: isStorageAvailable(), recovered: false, error: null };
+    const status = { available: isStorageAvailable(), recovered: false, dedupedCount: 0, legacyCleanedCount: 0, error: null };
     if (!status.available) {
       return { state: createEmptyState({ onboarded: false }), status: { ...status, error: 'Browser storage is unavailable. Changes will stay only until you close this tab.' } };
     }
@@ -480,11 +499,26 @@
       const parsed = JSON.parse(raw);
       const check = validateImportedData(parsed);
       if (check.valid) {
-        // Migrate schema version or persist exact duplicate-ID cleanup without touching genuine user records
-        if ((parsed.version || 1) < SCHEMA_VERSION || check.dedupedCount > 0) {
+        // Auto-remove ONLY confirmed legacy v1 synthetic seed IDs (never user-created uid() records)
+        const legacyCount = countLegacyDemoRecords(check.data);
+        let cleanedCount = 0;
+        if (legacyCount > 0) {
+          try {
+            if (!localStorage.getItem(LEGACY_BACKUP_KEY)) {
+              localStorage.setItem(LEGACY_BACKUP_KEY, raw);
+            }
+          } catch (e) {}
+          cleanedCount = removeLegacyDemoRecords(check.data);
+        }
+
+        // Persist schema migration, exact duplicate-ID cleanup, or confirmed legacy seed cleanup
+        if ((parsed.version || 1) < SCHEMA_VERSION || check.dedupedCount > 0 || cleanedCount > 0) {
           save(check.data);
         }
-        return { state: check.data, status: { ...status, dedupedCount: check.dedupedCount } };
+        return {
+          state: check.data,
+          status: { ...status, dedupedCount: check.dedupedCount, legacyCleanedCount: cleanedCount }
+        };
       }
 
       // Preserve corrupted data separately instead of silently wiping it!
@@ -559,6 +593,7 @@
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(TIMER_STATE_KEY);
       localStorage.removeItem(CORRUPT_BACKUP_KEY);
+      localStorage.removeItem(LEGACY_BACKUP_KEY);
       return true;
     } catch (e) {
       return false;
@@ -583,8 +618,10 @@
     STORAGE_KEY,
     TIMER_STATE_KEY,
     CORRUPT_BACKUP_KEY,
+    LEGACY_BACKUP_KEY,
     SCHEMA_VERSION,
     COLLECTIONS,
+    isValidDateStr,
     localDateStr,
     addDays,
     minutesBetween,

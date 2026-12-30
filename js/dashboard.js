@@ -99,11 +99,13 @@
     const quoteIdx = Math.abs(Number(state.meta.quoteIndex) || 0) % U.QUOTES.length;
     const quote = U.QUOTES[quoteIdx];
 
-    const todayMins = U.getStudyMinutesForDate(state, todayStr);
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
+    const activityIndex = U.buildActivityIndex(state);
+    const todayBucket = U.getActivityForDate(state, todayStr, activityIndex);
+    const todayMins = todayBucket.studyMinutes;
+    const goalMins = activityIndex.goalMins;
     const goalPct = Math.min(100, Math.round((todayMins / goalMins) * 100));
     const remainingMins = Math.max(0, goalMins - todayMins);
-    const streak = U.calculateStreak(state);
+    const streak = U.calculateStreak(state, activityIndex);
     const isBrandNewEmpty = state.subjects.length === 0 && state.sessions.length === 0 && state.tasks.length === 0 && state.goals.length === 0 && state.exams.length === 0 && state.timerHistory.length === 0;
 
     const todaySessions = state.sessions
@@ -121,12 +123,12 @@
         return a.dueDate.localeCompare(b.dueDate);
       });
     const visiblePending = pendingTasksAll.slice(0, 5);
-    const doneTasksToday = state.tasks.filter((t) => t.completed && (t.dueDate === todayStr || (t.completedAt && localDateStr(new Date(t.completedAt)) === todayStr))).length;
+    const doneTasksToday = todayBucket.completedTasks;
 
     const nextExam = state.exams
       .filter((e) => (U.daysUntil(e.date) ?? -1) >= 0)
       .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
-    const weekTotalMins = U.getLastNDaysStats(state, 7).reduce((a, d) => a + d.minutes, 0);
+    const weekTotalMins = U.getLastNDaysStats(state, 7, activityIndex).reduce((a, d) => a + d.minutes, 0);
     const activeGoalsCount = state.goals.filter((g) => g.currentValue < g.targetValue).length;
 
     const ringRadius = 16;
@@ -272,7 +274,7 @@
             <span class="stat-icon coral"><i data-lucide="flame"></i></span>
           </div>
           <div class="stat-value">${streak} day${streak === 1 ? '' : 's'}</div>
-          <div class="stat-foot">Best streak: ${U.calculateLongestStreak(state)} days</div>
+          <div class="stat-foot">Best streak: ${U.calculateLongestStreak(state, activityIndex)} days</div>
         </article>
       </section>
 

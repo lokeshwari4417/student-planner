@@ -150,4 +150,8 @@
   .welcome-actions { flex-direction: column-reverse; }
   .welcome-actions .btn { width: 100%; }
   .filters-bar .select { width: 100%; min-width: 0; }
+  .cal-weekdays, .cal-grid { gap: 4px; }
+  .cal-cell-blank, .cal-day { min-height: 40px; padding: 4px 2px; }
+  .cal-day-num { font-size: 0.75rem; }
+  .cal-day-mins { display: none; }
 }

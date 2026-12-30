@@ -572,6 +572,8 @@
 
       if (this.storageStatus?.error) {
         U.showToast(this.storageStatus.error, 'error', 6500);
+      } else if (this.storageStatus?.legacyCleanedCount > 0) {
+        U.showToast(`Removed ${this.storageStatus.legacyCleanedCount} old sample record(s) from saved history. Your own data was preserved.`, 'info', 5400);
       } else if (this.storageStatus?.dedupedCount > 0) {
         U.showToast(`Removed ${this.storageStatus.dedupedCount} exact duplicate ID record(s) from saved storage.`, 'info', 4800);
       }
