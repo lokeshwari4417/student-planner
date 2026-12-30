@@ -62,10 +62,10 @@
           <div class="form-field full" id="sessError" hidden></div>
         </div>
         <div class="form-actions" style="justify-content:${isEdit ? 'space-between' : 'flex-end'};">
-          ${isEdit ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);" id="sessDeleteBtn"><i data-lucide="trash-2"></i><span>Delete</span></button>` : ''}
+          ${isEdit ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);" id="sessDeleteBtn"><i data-lucide="trash-2"></i><span>Delete Session</span></button>` : ''}
           <div style="display:flex;gap:10px;">
             <button type="button" class="btn btn-ghost" id="sessCancelBtn">Cancel</button>
-            <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Session'}</button>
+            <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Study Session'}</button>
           </div>
         </div>
       </form>
@@ -145,11 +145,24 @@
             return;
           }
 
+          const isDuplicate = state.sessions.some((s) =>
+            (!existing || s.id !== existing.id) &&
+            s.date === date &&
+            s.startTime === startTime &&
+            s.endTime === endTime &&
+            s.title.trim().toLowerCase() === title.toLowerCase()
+          );
+          if (isDuplicate) {
+            errEl.hidden = false;
+            errEl.innerHTML = `<span class="form-error">This study session is already on your timetable at the same time.</span>`;
+            return;
+          }
+
           const hits = checkOverlapLive();
 
           if (isEdit) {
             Object.assign(existing, { title, subjectId, date, startTime, endTime, durationMinutes, description });
-            U.showToast(hits.length ? 'Session updated (overlap noted).' : 'Study session updated!', hits.length ? 'info' : 'success');
+            U.showToast(hits.length ? 'Session saved (note: overlaps another session).' : 'Study session saved!', hits.length ? 'info' : 'success');
           } else {
             state.sessions.push({
               id: uid('sess'),
@@ -163,7 +176,7 @@
               description,
               createdAt: new Date().toISOString()
             });
-            U.showToast(hits.length ? 'Session scheduled (overlap warning shown).' : 'Study session scheduled!', hits.length ? 'info' : 'success');
+            U.showToast(hits.length ? 'Study session added (overlaps another session).' : 'Study session added!', hits.length ? 'info' : 'success');
           }
 
           close();
@@ -176,22 +189,42 @@
   function toggleComplete(app, id) {
     const sess = app.state.sessions.find((s) => s.id === id);
     if (!sess) return;
+    const prev = sess.completed;
     sess.completed = !sess.completed;
-    U.showToast(sess.completed ? `Logged ${U.formatHoursMinutes(sess.durationMinutes)} for ${sess.title}!` : 'Session marked as planned.', sess.completed ? 'success' : 'info');
+    U.showToast(
+      sess.completed ? `Marked done! Added ${U.formatHoursMinutes(sess.durationMinutes)} to your progress.` : 'Session moved back to planned.',
+      sess.completed ? 'success' : 'info',
+      4600,
+      {
+        label: 'Undo',
+        onAction: () => {
+          sess.completed = prev;
+          app.commit();
+        }
+      }
+    );
     app.commit({ checkGoals: sess.completed });
   }
 
   async function deleteSession(app, id) {
-    const sess = app.state.sessions.find((s) => s.id === id);
-    if (!sess) return;
+    const idx = app.state.sessions.findIndex((s) => s.id === id);
+    if (idx === -1) return;
+    const sess = app.state.sessions[idx];
     const ok = await U.confirmDialog({
       title: 'Delete study session?',
       message: `Remove “${sess.title}” from ${U.formatReadableDate(sess.date)}?`,
-      confirmText: 'Delete session'
+      confirmText: 'Delete Session'
     });
     if (!ok) return;
-    app.state.sessions = app.state.sessions.filter((s) => s.id !== id);
-    U.showToast('Study session deleted.', 'info');
+    const backup = { ...sess };
+    app.state.sessions.splice(idx, 1);
+    U.showToast('Study session deleted.', 'info', 5800, {
+      label: 'Undo',
+      onAction: () => {
+        app.state.sessions.splice(Math.min(idx, app.state.sessions.length), 0, backup);
+        app.commit();
+      }
+    });
     app.commit();
   }
 
@@ -214,16 +247,16 @@
     if (!daySessions.length) {
       return html + `<div class="card">${U.emptyStateHtml({
         img: 'empty-schedule.svg',
-        title: anchorDate === todayStr ? 'No sessions planned today' : 'This day is wide open',
-        text: 'Add a focused study block with subject color-coding and automatic overlap detection.',
+        title: 'Nothing planned for this day',
+        text: 'Your timetable is empty. Create your first study session.',
         ctaLabel: 'Add Study Session',
         ctaId: 'schedEmptyAddBtn'
       })}</div>`;
     }
 
-    html += `<div class="item-list" style="gap:14px;">${daySessions.map((s) => {
+    html += `<div class="item-list" style="gap:16px;">${daySessions.map((s) => {
       const subj = U.getSubject(state, s.subjectId);
-      const color = subj?.color || '#C96F52';
+      const color = subj?.color || '#D98770';
       const isOverlap = overlaps.has(s.id);
       return `
         <article class="timeline-session-card ${s.completed ? 'completed' : ''} ${isOverlap ? 'has-overlap' : ''}" style="--subj-color:${color};">
@@ -273,11 +306,11 @@
               <div class="week-day-name">${dayName}</div>
               <div class="week-day-num">${d.getDate()}</div>
             </div>
-            <span class="muted" style="font-size:0.72rem;font-weight:700;">${dayTotal ? U.formatHoursMinutes(dayTotal) : ''}</span>
+            <span class="muted" style="font-size:0.875rem;font-weight:700;">${dayTotal ? U.formatHoursMinutes(dayTotal) : ''}</span>
           </div>
           ${daySess.map((s) => {
             const subj = U.getSubject(state, s.subjectId);
-            const color = subj?.color || '#C96F52';
+            const color = subj?.color || '#D98770';
             const ov = allOverlaps.has(s.id);
             return `
               <div class="week-session-card ${s.completed ? 'completed' : ''} ${ov ? 'has-overlap' : ''}" style="--subj-color:${color};" data-sched-edit="${s.id}" role="button" tabindex="0">
@@ -331,7 +364,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="schedTodayBtn">Today</button>
         </div>
 
-        <button type="button" class="btn btn-primary" id="schedAddBtn"><i data-lucide="plus"></i><span>Add Session</span></button>
+        <button type="button" class="btn btn-primary" id="schedAddBtn"><i data-lucide="plus"></i><span>Add Study Session</span></button>
       </div>
 
       <div class="schedule-summary-strip">

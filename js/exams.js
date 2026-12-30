@@ -29,7 +29,7 @@
             <select class="select" id="examSubject">${subjOptions}</select>
           </div>
           <div class="form-field">
-            <label class="form-label" for="examStatus">Preparation Status</label>
+            <label class="form-label" for="examStatus">How prepared are you?</label>
             <select class="select" id="examStatus">
               ${STATUSES.map((st) => `<option value="${st}" ${(existing?.status || 'In Progress') === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>
@@ -120,16 +120,24 @@
   }
 
   async function deleteExam(app, id) {
-    const ex = app.state.exams.find((e) => e.id === id);
-    if (!ex) return;
+    const idx = app.state.exams.findIndex((e) => e.id === id);
+    if (idx === -1) return;
+    const ex = app.state.exams[idx];
     const ok = await U.confirmDialog({
       title: `Delete “${ex.title}”?`,
       message: 'Its checklist and important topics will also be removed.',
-      confirmText: 'Delete exam'
+      confirmText: 'Delete Exam'
     });
     if (!ok) return;
-    app.state.exams = app.state.exams.filter((e) => e.id !== id);
-    U.showToast('Exam removed.', 'info');
+    const backup = JSON.parse(JSON.stringify(ex));
+    app.state.exams.splice(idx, 1);
+    U.showToast('Exam deleted.', 'info', 5800, {
+      label: 'Undo',
+      onAction: () => {
+        app.state.exams.splice(Math.min(idx, app.state.exams.length), 0, backup);
+        app.commit();
+      }
+    });
     app.commit();
   }
 
@@ -142,7 +150,7 @@
     const gridHtml = sorted.length
       ? `<div class="exams-grid">${sorted.map((ex) => {
           const subj = U.getSubject(state, ex.subjectId);
-          const color = subj?.color || '#C96F52';
+          const color = subj?.color || '#D98770';
           const du = U.daysUntil(ex.date);
           const countdownText = du === null ? ''
             : du < 0 ? `${Math.abs(du)}d ago`
@@ -168,7 +176,7 @@
               </div>
 
               <div>
-                <h3 style="font-size:1.2rem;margin-bottom:6px;">${U.escapeHtml(ex.title)}</h3>
+                <h3 style="font-size:1.4rem;margin-bottom:8px;">${U.escapeHtml(ex.title)}</h3>
                 <div class="item-meta">
                   <span class="item-meta-inline"><i data-lucide="calendar"></i>${U.formatReadableDate(ex.date)} · ${U.formatTime12(ex.time)}</span>
                   <span>· ${ex.totalMarks} marks</span>
@@ -176,64 +184,64 @@
                 </div>
               </div>
 
-              <div style="display:flex;align-items:center;gap:10px;">
+              <div style="display:flex;align-items:center;gap:12px;">
                 <label class="form-label" style="margin:0;white-space:nowrap;">Status:</label>
-                <select class="select" data-exam-status="${ex.id}" style="padding:6px 10px;font-size:0.82rem;">
+                <select class="select" data-exam-status="${ex.id}" style="padding:8px 12px;font-size:0.95rem;">
                   ${STATUSES.map((st) => `<option value="${st}" ${ex.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                 </select>
               </div>
 
               <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.79rem;font-weight:700;margin-bottom:6px;color:var(--text-secondary);">
+                <div style="display:flex;justify-content:space-between;font-size:0.9375rem;font-weight:700;margin-bottom:8px;color:var(--text-secondary);">
                   <span>Revision Checklist (${ckDone}/${ckTotal})</span>
                   <span>${ckPct}%</span>
                 </div>
-                <div class="progress-track" style="margin-bottom:10px;">
-                  <div class="progress-fill ${ckPct === 100 ? 'sage' : ''}" style="width:${ckPct}%;"></div>
+                <div class="progress-track" style="margin-bottom:12px;">
+                  <div class="progress-fill ${ckPct === 100 ? 'sage' : ''}" style="width:0%;" data-target-width="${ckPct}%"></div>
                 </div>
                 <div class="checklist-items">
                   ${ex.checklist.length
                     ? ex.checklist.map((ck) => `
                         <div class="checklist-row ${ck.done ? 'done' : ''}">
-                          <button type="button" class="check-btn ${ck.done ? 'checked' : ''}" style="width:20px;height:20px;border-radius:6px;" data-ck-toggle="${ex.id}:${ck.id}" aria-label="Toggle revision step">
-                            <svg viewBox="0 0 24 24" style="width:13px;height:13px;"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          <button type="button" class="check-btn ${ck.done ? 'checked' : ''}" style="width:22px;height:22px;border-radius:7px;" data-ck-toggle="${ex.id}:${ck.id}" aria-label="Toggle revision step">
+                            <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                           </button>
                           <span style="flex:1;">${U.escapeHtml(ck.text)}</span>
-                          <button type="button" class="icon-btn sm danger" style="width:26px;height:26px;" data-ck-del="${ex.id}:${ck.id}" aria-label="Remove item"><i data-lucide="x"></i></button>
+                          <button type="button" class="icon-btn sm danger" style="width:28px;height:28px;" data-ck-del="${ex.id}:${ck.id}" aria-label="Remove item"><i data-lucide="x"></i></button>
                         </div>
                       `).join('')
-                    : `<p class="muted" style="font-size:0.8rem;">Add revision steps below to track readiness.</p>`
+                    : `<p class="muted" style="font-size:0.92rem;">Add revision steps below to track readiness.</p>`
                   }
                 </div>
                 <form class="inline-add-row" data-ck-form="${ex.id}">
-                  <input class="input" type="text" placeholder="Add revision checklist item…" style="padding:7px 11px;font-size:0.83rem;" />
+                  <input class="input" type="text" placeholder="Add revision checklist item…" style="padding:9px 13px;font-size:0.95rem;" />
                   <button type="submit" class="btn btn-secondary btn-sm">Add</button>
                 </form>
               </div>
 
               <div>
-                <div style="font-size:0.79rem;font-weight:700;color:var(--text-secondary);margin-bottom:7px;">Important Topics</div>
+                <div style="font-size:0.9375rem;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">Important Topics</div>
                 <div class="topics-wrap">
                   ${ex.topics.map((tp, idx) => `
                     <span class="topic-tag">${U.escapeHtml(tp)}
-                      <button type="button" data-topic-del="${ex.id}:${idx}" aria-label="Remove topic" style="color:var(--text-muted);display:inline-grid;"><i data-lucide="x" style="width:12px;height:12px;"></i></button>
+                      <button type="button" data-topic-del="${ex.id}:${idx}" aria-label="Remove topic" style="color:var(--text-muted);display:inline-grid;"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
                     </span>
                   `).join('')}
                 </div>
                 <form class="inline-add-row" data-topic-form="${ex.id}">
-                  <input class="input" type="text" placeholder="Add important topic…" style="padding:6px 11px;font-size:0.81rem;" />
+                  <input class="input" type="text" placeholder="Add important topic…" style="padding:8px 13px;font-size:0.94rem;" />
                   <button type="submit" class="btn btn-ghost btn-sm">+ Topic</button>
                 </form>
               </div>
-              ${ex.notes ? `<p class="muted" style="font-size:0.8rem;border-top:1px dashed var(--border-subtle);padding-top:9px;">${U.escapeHtml(ex.notes)}</p>` : ''}
+              ${ex.notes ? `<p class="muted" style="font-size:0.92rem;border-top:1px dashed var(--border-subtle);padding-top:11px;">${U.escapeHtml(ex.notes)}</p>` : ''}
             </article>
           `;
         }).join('')}</div>`
       : `<div class="card">${U.emptyStateHtml({
           img: 'empty-exams.svg',
-          title: 'No exams scheduled yet',
-          text: 'Add upcoming tests to unlock live countdowns, important topics, and revision checklists.',
-          ctaLabel: 'Add Examination',
+          title: 'No upcoming exams yet',
+          text: 'No upcoming exams added yet. Add your next exam to start preparing.',
+          ctaLabel: 'Add Exam',
           ctaId: 'examEmptyAdd'
         })}</div>`;
 

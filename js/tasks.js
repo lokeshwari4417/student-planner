@@ -27,51 +27,53 @@
       <form id="taskForm" novalidate>
         <div class="form-grid">
           <div class="form-field full">
-            <label class="form-label" for="taskTitle">Task Title *</label>
-            <input class="input" id="taskTitle" type="text" maxlength="160" required placeholder="e.g., Complete Calculus Problem Set 7" value="${U.escapeHtml(existing?.title || '')}" />
+            <label class="form-label" for="taskTitle">Task name *</label>
+            <input class="input" id="taskTitle" type="text" maxlength="160" required placeholder="e.g., Finish math worksheet" value="${U.escapeHtml(existing?.title || '')}" />
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="taskSubject">Subject</label>
+            <label class="form-label" for="taskSubject">Select subject</label>
             <select class="select" id="taskSubject">${subjOptions}</select>
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="taskDue">Due Date *</label>
+            <label class="form-label" for="taskDue">Due date *</label>
             <input class="input" id="taskDue" type="date" required value="${U.escapeHtml(existing?.dueDate || defaults.dueDate || localDateStr())}" />
           </div>
 
           <div class="form-field full">
             <label class="form-label" for="taskPriority">Priority</label>
             <select class="select" id="taskPriority">
-              <option value="high" ${(existing?.priority || 'medium') === 'high' ? 'selected' : ''}>High Priority</option>
-              <option value="medium" ${(existing?.priority || 'medium') === 'medium' ? 'selected' : ''}>Medium Priority</option>
-              <option value="low" ${(existing?.priority || 'medium') === 'low' ? 'selected' : ''}>Low Priority</option>
+              <option value="high" ${(existing?.priority || 'medium') === 'high' ? 'selected' : ''}>High — do this soon</option>
+              <option value="medium" ${(existing?.priority || 'medium') === 'medium' ? 'selected' : ''}>Medium — normal</option>
+              <option value="low" ${(existing?.priority || 'medium') === 'low' ? 'selected' : ''}>Low — when you have time</option>
             </select>
           </div>
 
           <div class="form-field full">
-            <label class="form-label" for="taskNotes">Notes (optional)</label>
-            <textarea class="textarea" id="taskNotes" maxlength="400" placeholder="Key pages, checklist reminders, or details…">${U.escapeHtml(existing?.notes || '')}</textarea>
+            <label class="form-label" for="taskNotes">Notes <span class="muted" style="font-weight:500;">(optional)</span></label>
+            <textarea class="textarea" id="taskNotes" maxlength="400" placeholder="Add a page number or small reminder…">${U.escapeHtml(existing?.notes || '')}</textarea>
           </div>
 
           <div class="form-field full" id="taskErr" hidden></div>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="taskCancel">Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Task' : 'Add Task'}</button>
+          <button type="submit" class="btn btn-primary" id="taskSubmitBtn">${isEdit ? 'Save Changes' : 'Add Task'}</button>
         </div>
       </form>
     `;
 
     U.openModal({
-      title: isEdit ? 'Edit Task' : 'Quick Add Task',
-      subtitle: 'Break big goals into calm, doable actions.',
+      title: isEdit ? 'Edit Task' : 'Add Task',
+      subtitle: 'Fill in the basics — only task name and due date are required.',
       contentHtml,
       onMount(bodyEl, close) {
+        let submitting = false;
         bodyEl.querySelector('#taskCancel').addEventListener('click', close);
         bodyEl.querySelector('#taskForm').addEventListener('submit', (e) => {
           e.preventDefault();
+          if (submitting) return;
           const title = bodyEl.querySelector('#taskTitle').value.trim();
           const subjectId = bodyEl.querySelector('#taskSubject').value;
           const dueDate = bodyEl.querySelector('#taskDue').value;
@@ -81,18 +83,21 @@
 
           if (!title) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Please enter a task title.</span>`;
+            errEl.innerHTML = `<span class="form-error">Please type a task name.</span>`;
+            bodyEl.querySelector('#taskTitle').focus();
             return;
           }
-          if (!dueDate) {
+          if (!dueDate || !U.parseLocalDate(dueDate)) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Please choose a due date.</span>`;
+            errEl.innerHTML = `<span class="form-error">Please pick a valid due date.</span>`;
+            bodyEl.querySelector('#taskDue').focus();
             return;
           }
+          submitting = true;
 
           if (isEdit) {
             Object.assign(existing, { title, subjectId, dueDate, priority, notes });
-            U.showToast('Task updated!');
+            U.showToast('Task saved!');
           } else {
             state.tasks.unshift({
               id: uid('task'),
@@ -105,7 +110,7 @@
               notes,
               createdAt: new Date().toISOString()
             });
-            U.showToast('Task added to your planner!');
+            U.showToast('Task added!');
           }
           close();
           app.commit();
@@ -117,23 +122,49 @@
   function toggleComplete(app, id) {
     const task = app.state.tasks.find((t) => t.id === id);
     if (!task) return;
+    const prevCompleted = task.completed;
+    const prevAt = task.completedAt;
     task.completed = !task.completed;
     task.completedAt = task.completed ? new Date().toISOString() : null;
-    U.showToast(task.completed ? 'Nice job! Task completed.' : 'Task reopened.', task.completed ? 'success' : 'info');
+    if (task.completed) {
+      U.fireConfetti(72);
+      U.playChime(app.state.settings.soundEnabled);
+    }
+    U.showToast(
+      task.completed ? 'Task marked as done!' : 'Task moved back to pending.',
+      task.completed ? 'success' : 'info',
+      4500,
+      {
+        label: 'Undo',
+        onAction: () => {
+          task.completed = prevCompleted;
+          task.completedAt = prevAt;
+          app.commit();
+        }
+      }
+    );
     app.commit({ checkGoals: task.completed });
   }
 
   async function deleteTask(app, id) {
-    const task = app.state.tasks.find((t) => t.id === id);
-    if (!task) return;
+    const idx = app.state.tasks.findIndex((t) => t.id === id);
+    if (idx === -1) return;
+    const task = app.state.tasks[idx];
     const ok = await U.confirmDialog({
-      title: 'Delete task?',
-      message: `Remove “${task.title}” permanently?`,
-      confirmText: 'Delete task'
+      title: 'Delete this task?',
+      message: `Are you sure you want to delete “${task.title}”?`,
+      confirmText: 'Delete Task'
     });
     if (!ok) return;
-    app.state.tasks = app.state.tasks.filter((t) => t.id !== id);
-    U.showToast('Task removed.', 'info');
+    const backup = { ...task };
+    app.state.tasks.splice(idx, 1);
+    U.showToast('Task deleted.', 'info', 5800, {
+      label: 'Undo',
+      onAction: () => {
+        app.state.tasks.splice(Math.min(idx, app.state.tasks.length), 0, backup);
+        app.commit();
+      }
+    });
     app.commit();
   }
 
@@ -149,7 +180,7 @@
 
     return `
       <div class="task-row ${t.completed ? 'completed' : ''}">
-        <button type="button" class="check-btn ${t.completed ? 'checked' : ''}" data-task-toggle="${t.id}" aria-label="${t.completed ? 'Reopen task' : 'Complete task'}">
+        <button type="button" class="check-btn ${t.completed ? 'checked' : ''}" data-task-toggle="${t.id}" aria-label="${t.completed ? 'Undo done' : 'Mark as Done'}" title="${t.completed ? 'Undo done' : 'Mark as Done'}">
           <svg viewBox="0 0 24 24"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="item-body">
@@ -162,8 +193,8 @@
           </div>
         </div>
         <div class="item-actions">
-          <button type="button" class="icon-btn sm" data-task-edit="${t.id}" aria-label="Edit task"><i data-lucide="pencil"></i></button>
-          <button type="button" class="icon-btn sm danger" data-task-delete="${t.id}" aria-label="Delete task"><i data-lucide="trash-2"></i></button>
+          <button type="button" class="icon-btn sm" data-task-edit="${t.id}" aria-label="Edit Task" title="Edit Task"><i data-lucide="pencil"></i></button>
+          <button type="button" class="icon-btn sm danger" data-task-delete="${t.id}" aria-label="Delete Task" title="Delete Task"><i data-lucide="trash-2"></i></button>
         </div>
       </div>
     `;
@@ -215,8 +246,8 @@
     } else if (!overdue.length) {
       html += `<div class="card">${U.emptyStateHtml({
         img: 'empty-tasks.svg',
-        title: state.tasks.length ? 'No matching tasks' : 'Your task list is serene',
-        text: state.tasks.length ? 'Try adjusting your search or filter selections.' : 'Add assignments, readings, or quick review steps to stay effortlessly organized.',
+        title: state.tasks.length ? 'No tasks match your filter' : 'No tasks yet',
+        text: state.tasks.length ? 'Try clearing the search box or choosing "All statuses".' : "You haven't added any tasks yet. Start by adding your first task.",
         ctaLabel: state.tasks.length ? 'Clear Filters' : 'Add Task',
         ctaId: state.tasks.length ? 'tasksClearFilters' : 'tasksEmptyAdd'
       })}</div>`;
@@ -250,7 +281,7 @@
           <span class="chip chip-warn"><i data-lucide="list-checks"></i>${pendingCount} pending</span>
           <span class="chip chip-done"><i data-lucide="check-circle-2"></i>${state.tasks.length - pendingCount} done</span>
         </div>
-        <button type="button" class="btn btn-primary" id="tasksAddBtn"><i data-lucide="plus"></i><span>New Task</span></button>
+        <button type="button" class="btn btn-primary" id="tasksAddBtn"><i data-lucide="plus"></i><span>Add Task</span></button>
       </div>
 
       <div class="filters-bar">

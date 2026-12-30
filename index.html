@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="StudyBloom — A warm, calm, and joyful smart student study planner to organize schedules, subjects, tasks, focus sessions, goals, exams, and analytics locally." />
-  <meta name="theme-color" content="#FFF8EF" />
+  <meta name="theme-color" content="#FFF8F1" />
   <title>StudyBloom — Smart Student Study Planner</title>
 
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
 
-  <!-- Editorial Serif + Modern Sans Typography (with graceful system fallbacks offline) -->
+  <!-- Elegant Editorial Serif + Clean Modern Sans Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
 
   <!-- Stylesheets -->
   <link rel="stylesheet" href="./css/style.css" />
@@ -39,19 +39,24 @@
   </script>
 </head>
 <body>
-  <!-- Subtle Ambient Decorative Shapes -->
+  <!-- Subtle Ambient Decorative Shapes & Floating Botanical Petals -->
   <div class="ambient-layer" aria-hidden="true">
     <div class="ambient-blob blob-peach"></div>
     <div class="ambient-blob blob-butter"></div>
     <div class="ambient-blob blob-sage"></div>
     <div class="ambient-blob blob-coral"></div>
+    <span class="ambient-petal petal-1"></span>
+    <span class="ambient-petal petal-2"></span>
+    <span class="ambient-petal petal-3"></span>
+    <span class="ambient-petal petal-4"></span>
+    <span class="ambient-petal petal-5"></span>
   </div>
 
   <!-- Loading Overlay -->
   <div id="appLoader" class="app-loader" aria-live="polite" aria-label="Loading StudyBloom">
     <div class="loader-card">
       <div class="loader-bloom">
-        <img src="./assets/icons/favicon.svg" alt="" width="64" height="64" />
+        <img src="./assets/icons/favicon.svg" alt="" width="76" height="76" />
       </div>
       <h2 class="loader-title">StudyBloom</h2>
       <p class="loader-sub">Cultivating your calm study space…</p>
@@ -74,7 +79,7 @@
       <div class="sidebar-header">
         <button type="button" class="brand-btn" data-nav="dashboard" aria-label="Go to StudyBloom Dashboard">
           <span class="brand-logo">
-            <img src="./assets/icons/favicon.svg" alt="" width="34" height="34" />
+            <img src="./assets/icons/favicon.svg" alt="" width="40" height="40" />
           </span>
           <span class="brand-text">
             <span class="brand-name">StudyBloom</span>
@@ -96,43 +101,45 @@
         <span id="sidebarDateText">Loading date…</span>
       </div>
 
-      <nav class="sidebar-nav" aria-label="Pages">
-        <button type="button" class="nav-item active" data-nav="dashboard" data-tooltip="Dashboard">
-          <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
-          <span class="nav-label">Dashboard</span>
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
+        <div class="nav-active-rail" id="navActiveRail" aria-hidden="true"></div>
+
+        <button type="button" class="nav-item active" data-nav="dashboard" data-tooltip="Home" aria-current="page">
+          <span class="nav-icon"><i data-lucide="home"></i></span>
+          <span class="nav-label">Home</span>
         </button>
-        <button type="button" class="nav-item" data-nav="schedule" data-tooltip="My Schedule">
+        <button type="button" class="nav-item" data-nav="schedule" data-tooltip="Timetable">
           <span class="nav-icon"><i data-lucide="calendar-days"></i></span>
-          <span class="nav-label">My Schedule</span>
+          <span class="nav-label">Timetable</span>
           <span class="nav-badge" id="navBadgeSchedule" hidden>0</span>
         </button>
-        <button type="button" class="nav-item" data-nav="subjects" data-tooltip="Subjects">
+        <button type="button" class="nav-item" data-nav="subjects" data-tooltip="My Subjects">
           <span class="nav-icon"><i data-lucide="book-open"></i></span>
-          <span class="nav-label">Subjects</span>
+          <span class="nav-label">My Subjects</span>
           <span class="nav-badge soft" id="navBadgeSubjects" hidden>0</span>
         </button>
-        <button type="button" class="nav-item" data-nav="tasks" data-tooltip="Tasks">
+        <button type="button" class="nav-item" data-nav="tasks" data-tooltip="My Tasks">
           <span class="nav-icon"><i data-lucide="check-square"></i></span>
-          <span class="nav-label">Tasks</span>
+          <span class="nav-label">My Tasks</span>
           <span class="nav-badge coral" id="navBadgeTasks" hidden>0</span>
         </button>
-        <button type="button" class="nav-item" data-nav="timer" data-tooltip="Study Timer">
+        <button type="button" class="nav-item" data-nav="timer" data-tooltip="Focus Timer">
           <span class="nav-icon"><i data-lucide="timer"></i></span>
-          <span class="nav-label">Study Timer</span>
+          <span class="nav-label">Focus Timer</span>
           <span class="nav-live-dot" id="navTimerDot" hidden aria-label="Timer running"></span>
         </button>
-        <button type="button" class="nav-item" data-nav="goals" data-tooltip="Goals">
+        <button type="button" class="nav-item" data-nav="goals" data-tooltip="My Goals">
           <span class="nav-icon"><i data-lucide="target"></i></span>
-          <span class="nav-label">Goals</span>
+          <span class="nav-label">My Goals</span>
         </button>
-        <button type="button" class="nav-item" data-nav="exams" data-tooltip="Exam Planner">
+        <button type="button" class="nav-item" data-nav="exams" data-tooltip="Exam Preparation">
           <span class="nav-icon"><i data-lucide="graduation-cap"></i></span>
-          <span class="nav-label">Exam Planner</span>
+          <span class="nav-label">Exam Preparation</span>
           <span class="nav-badge butter" id="navBadgeExams" hidden>0</span>
         </button>
-        <button type="button" class="nav-item" data-nav="analytics" data-tooltip="Progress & Analytics">
+        <button type="button" class="nav-item" data-nav="analytics" data-tooltip="My Progress">
           <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span>
-          <span class="nav-label">Progress &amp; Analytics</span>
+          <span class="nav-label">My Progress</span>
         </button>
 
         <div class="nav-divider" role="separator"></div>
@@ -173,15 +180,15 @@
             <i data-lucide="menu"></i>
           </button>
           <div class="page-heading-wrap">
-            <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
-            <p class="topbar-subtitle" id="topbarSubtitle">Your calm space for steady progress</p>
+            <h1 class="topbar-title" id="topbarTitle">Home</h1>
+            <p class="topbar-subtitle" id="topbarSubtitle">Your simple plan for today</p>
           </div>
         </div>
 
         <div class="topbar-right">
           <button type="button" class="search-trigger" id="globalSearchTrigger" aria-label="Search StudyBloom (Ctrl+K)">
             <i data-lucide="search"></i>
-            <span class="search-trigger-label">Search anything…</span>
+            <span class="search-trigger-label">Search…</span>
             <kbd class="kbd-hint">Ctrl K</kbd>
           </button>
 
@@ -211,7 +218,7 @@
 
           <button type="button" class="btn btn-primary quick-add-btn" id="quickAddTaskBtn">
             <i data-lucide="plus"></i>
-            <span>Quick Task</span>
+            <span>Add Task</span>
           </button>
         </div>
       </header>
@@ -282,6 +289,49 @@
         <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
         <button type="button" class="btn btn-danger" id="confirmAcceptBtn">Delete</button>
       </div>
+    </div>
+  </div>
+
+  <!-- First-Time Welcome Onboarding Modal -->
+  <div class="modal-backdrop welcome-backdrop" id="welcomeBackdrop" hidden aria-hidden="true">
+    <div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
+      <div class="welcome-header">
+        <img src="./assets/icons/favicon.svg" alt="" width="56" height="56" class="welcome-logo" />
+        <h2 id="welcomeHeading" class="welcome-title">Welcome to StudyBloom!</h2>
+        <p class="welcome-sub">Let’s organize your studies and make every day productive.</p>
+      </div>
+      <form id="welcomeForm" class="welcome-body" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="welcomeNameInput">1. What should we call you?</label>
+          <input class="input" id="welcomeNameInput" type="text" maxlength="60" placeholder="Enter your first name (optional)" />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label">2. Pick your subjects <span class="muted" style="font-weight:500;">(tap to select)</span></label>
+          <div class="choice-chip-grid" id="welcomeSubjectsGrid"></div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label">3. Daily study goal</label>
+          <div class="choice-chip-grid" id="welcomeGoalsGrid">
+            <button type="button" class="choice-chip" data-goal-hrs="1">1 hour</button>
+            <button type="button" class="choice-chip" data-goal-hrs="2">2 hours</button>
+            <button type="button" class="choice-chip" data-goal-hrs="3">3 hours</button>
+            <button type="button" class="choice-chip selected" data-goal-hrs="4">4 hours</button>
+            <button type="button" class="choice-chip" data-goal-hrs="5">5 hours</button>
+          </div>
+        </div>
+
+        <label class="welcome-checkbox-row">
+          <input type="checkbox" id="welcomeIncludeSamples" checked />
+          <span>Add a few example tasks &amp; study sessions so I can see how it works</span>
+        </label>
+
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-ghost" id="welcomeSkipBtn">Skip for now</button>
+          <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="arrow-right"></i><span>Go to My Home</span></button>
+        </div>
+      </form>
     </div>
   </div>
 

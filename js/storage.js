@@ -82,7 +82,7 @@
     const nowIso = today.toISOString();
 
     const subjects = [
-      { id: 'subj_math', name: 'Mathematics', color: '#C96F52', teacher: 'Dr. Elena Brooks', targetHours: 24, createdAt: nowIso },
+      { id: 'subj_math', name: 'Mathematics', color: '#D98770', teacher: 'Dr. Elena Brooks', targetHours: 24, createdAt: nowIso },
       { id: 'subj_phys', name: 'Physics', color: '#748E62', teacher: 'Prof. Marcus Chen', targetHours: 20, createdAt: nowIso },
       { id: 'subj_chem', name: 'Chemistry', color: '#D4A03E', teacher: 'Dr. Priya Nair', targetHours: 18, createdAt: nowIso },
       { id: 'subj_cs', name: 'Computer Science', color: '#E07A67', teacher: 'Prof. David Miller', targetHours: 26, createdAt: nowIso },
@@ -538,7 +538,7 @@
       .map((s) => ({
         id: s.id,
         name: String(s.name).trim().slice(0, 60),
-        color: /^#[0-9a-fA-F]{6}$/.test(s.color) ? s.color : '#C96F52',
+        color: /^#[0-9a-fA-F]{6}$/.test(s.color) ? s.color : '#D98770',
         teacher: typeof s.teacher === 'string' ? s.teacher.trim().slice(0, 80) : '',
         targetHours: Math.max(1, Number(s.targetHours) || 10),
         createdAt: s.createdAt || new Date().toISOString()
@@ -630,6 +630,7 @@
       version: SCHEMA_VERSION,
       meta: {
         seeded: Boolean(raw.meta?.seeded),
+        onboarded: raw.meta?.onboarded !== undefined ? Boolean(raw.meta.onboarded) : true,
         createdAt: raw.meta?.createdAt || new Date().toISOString(),
         lastUpdatedAt: new Date().toISOString(),
         celebratedGoalDates: Array.isArray(raw.meta?.celebratedGoalDates) ? raw.meta.celebratedGoalDates.slice(-90) : [],
@@ -668,11 +669,20 @@
     return { valid: true, data: normalized };
   }
 
+  function hasSavedData() {
+    try {
+      return Boolean(localStorage.getItem(STORAGE_KEY));
+    } catch (e) {
+      return false;
+    }
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const seed = createSeedData();
+        seed.meta.onboarded = false;
         save(seed);
         return seed;
       }
@@ -727,6 +737,7 @@
     createEmptyState,
     createSeedData,
     validateImportedData,
+    hasSavedData,
     load,
     save,
     exportJSON

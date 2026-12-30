@@ -8,7 +8,7 @@
   const { localDateStr, uid } = global.StudyBloomStorage;
   const U = global.StudyBloomUtils;
 
-  const RING_RADIUS = 122;
+  const RING_RADIUS = 138;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 
   const timer = {
@@ -52,11 +52,13 @@
     const clockEl = document.getElementById('timerDisplay');
     const fgEl = document.getElementById('timerRingFg');
     const playBtn = document.getElementById('timerPlayPauseBtn');
+    const stageEl = document.querySelector('.timer-stage');
+    if (stageEl) stageEl.classList.toggle('is-running', timer.running);
     if (clockEl) clockEl.textContent = formatClock(timer.remainingSec);
     if (fgEl) {
       const progress = 1 - (timer.remainingSec / Math.max(1, timer.durationSec));
       fgEl.style.strokeDashoffset = String(RING_CIRC * (1 - progress));
-      fgEl.setAttribute('stroke', timer.mode === 'short' || timer.mode === 'long' ? '#748E62' : '#C96F52');
+      fgEl.setAttribute('stroke', timer.mode === 'short' || timer.mode === 'long' ? '#5F7A53' : '#D98770');
     }
     if (playBtn) {
       playBtn.innerHTML = timer.running
@@ -188,7 +190,7 @@
 
     container.innerHTML = `
       <div class="timer-layout">
-        <section class="timer-stage">
+        <section class="timer-stage ${timer.running ? 'is-running' : ''}">
           <div class="segmented-control" role="tablist" aria-label="Timer modes">
             <button type="button" class="seg-btn ${timer.mode === 'focus' ? 'active' : ''}" data-tmr-mode="focus">Focus (${state.settings.timer.focusMinutes}m)</button>
             <button type="button" class="seg-btn ${timer.mode === 'short' ? 'active' : ''}" data-tmr-mode="short">Short (${state.settings.timer.shortBreakMinutes}m)</button>
@@ -196,10 +198,10 @@
           </div>
 
           <div class="timer-ring-wrap circular-ring">
-            <svg width="280" height="280" viewBox="0 0 280 280">
-              <circle class="ring-bg" cx="140" cy="140" r="${RING_RADIUS}" stroke-width="14"></circle>
-              <circle id="timerRingFg" class="ring-fg" cx="140" cy="140" r="${RING_RADIUS}" stroke-width="14"
-                stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#748E62' : '#C96F52'}"
+            <svg width="316" height="316" viewBox="0 0 316 316">
+              <circle class="ring-bg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"></circle>
+              <circle id="timerRingFg" class="ring-fg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"
+                stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#5F7A53' : '#D98770'}"
                 stroke-dasharray="${RING_CIRC.toFixed(2)}"
                 stroke-dashoffset="${dashOffset.toFixed(2)}"></circle>
             </svg>
@@ -239,7 +241,7 @@
           </div>
 
           <p class="timer-message" style="margin-top:20px;">“${U.escapeHtml(U.TIMER_MESSAGES[timer.msgIndex])}”</p>
-          <p class="muted" style="font-size:0.76rem;margin-top:8px;">Tip: Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer.</p>
+          <p class="muted" style="font-size:0.9rem;margin-top:12px;">Tip: Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer.</p>
         </section>
 
         <div style="display:flex;flex-direction:column;gap:20px;">
@@ -268,17 +270,17 @@
               ? `<div class="item-list">${recentLogs.map((h) => {
                   const subj = U.getSubject(state, h.subjectId);
                   return `
-                    <div class="session-row" style="padding:11px 13px;">
-                      <span class="subj-dot" style="background:${subj?.color || '#C96F52'};"></span>
+                    <div class="session-row" style="padding:13px 15px;">
+                      <span class="subj-dot" style="background:${subj?.color || '#D98770'};"></span>
                       <div class="item-body">
-                        <div class="item-title" style="font-size:0.88rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
+                        <div class="item-title" style="font-size:1rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
                         <div class="item-meta">${U.formatReadableDate(h.date)} · ${h.durationMinutes} min sprint</div>
                       </div>
                       <span class="chip chip-done">+${h.durationMinutes}m</span>
                     </div>
                   `;
                 }).join('')}</div>`
-              : `<p class="muted" style="font-size:0.88rem;">Complete your first focus sprint to see your calm momentum log here.</p>`
+              : `<p class="muted" style="font-size:0.95rem;">Complete your first focus sprint to see your calm momentum log here.</p>`
             }
           </section>
         </div>

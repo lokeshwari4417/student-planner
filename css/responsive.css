@@ -1,8 +1,8 @@
 /* ==========================================================================
-   StudyBloom — Responsive Layout & Mobile Navigation Breakpoints
+   StudyBloom — Responsive Breakpoints Tuned for Larger Typography Scale
    ========================================================================== */
 
-@media (max-width: 1240px) {
+@media (max-width: 1380px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -16,35 +16,47 @@
   .analytics-charts-grid.even {
     grid-template-columns: 1fr;
   }
+  .search-trigger {
+    min-width: 175px;
+  }
 }
 
-@media (max-width: 1060px) {
+@media (max-width: 1160px) {
   .dashboard-grid,
   .timer-layout,
   .goals-core-grid,
   .settings-grid {
     grid-template-columns: 1fr;
   }
+  .home-snapshot-grid {
+    grid-template-columns: 1fr;
+  }
   .hero-welcome {
-    grid-template-columns: 1fr 190px;
-    padding: 24px 26px;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    padding: 32px 34px;
+  }
+  .search-trigger-label,
+  .kbd-hint {
+    display: none;
   }
   .search-trigger {
-    min-width: 170px;
+    min-width: auto;
+    padding: 11px;
+  }
+  .streak-pill-label {
+    display: none;
   }
 }
 
-@media (max-width: 860px) {
-  /* Sidebar becomes mobile slide-out drawer */
+@media (max-width: 920px) {
   .sidebar,
   .app-shell.sidebar-collapsed .sidebar,
   html.sidebar-pre-collapsed .sidebar {
-    width: min(286px, 84vw);
-    padding: 20px 16px 16px;
+    width: min(304px, 86vw);
+    padding: 22px 18px 18px;
     transform: translateX(-105%);
     box-shadow: var(--shadow-lg);
   }
-
   .app-shell.mobile-nav-open .sidebar {
     transform: translateX(0);
   }
@@ -65,141 +77,77 @@
   html.sidebar-pre-collapsed .profile-edit-icon {
     display: flex;
   }
-  .app-shell.sidebar-collapsed .sidebar-quote {
-    display: block;
-  }
-  .app-shell.sidebar-collapsed .sidebar-nav {
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
-  .app-shell.sidebar-collapsed .nav-item {
-    justify-content: flex-start;
-    padding: 11px 13px;
-  }
-  .app-shell.sidebar-collapsed .nav-item::after {
-    display: none;
-  }
+  .app-shell.sidebar-collapsed .sidebar-quote { display: block; }
+  .app-shell.sidebar-collapsed .sidebar-nav { overflow-y: auto; overflow-x: hidden; }
+  .app-shell.sidebar-collapsed .nav-item { justify-content: flex-start; padding: 12px 15px; }
+  .app-shell.sidebar-collapsed .nav-item::after { display: none; }
+  .app-shell.sidebar-collapsed .nav-active-rail { display: block; }
 
-  .sidebar-collapse-btn {
-    display: none;
-  }
-  .sidebar-close-mobile {
-    display: inline-grid;
-  }
+  .sidebar-collapse-btn { display: none; }
+  .sidebar-close-mobile { display: inline-grid; }
 
   .main-wrapper,
   .app-shell.sidebar-collapsed .main-wrapper,
   html.sidebar-pre-collapsed .main-wrapper {
     margin-left: 0;
   }
-
-  .mobile-menu-btn {
-    display: inline-grid;
-  }
+  .mobile-menu-btn { display: inline-grid; }
 
   .topbar {
-    padding: 0 18px;
-    height: 68px;
+    padding: 12px 20px;
+    min-height: 76px;
   }
-
+  .topbar-title {
+    font-size: clamp(1.75rem, 4.8vw, 2.15rem);
+  }
   .content-area {
-    padding: 20px 18px 88px;
-  }
-
-  .search-trigger {
-    min-width: auto;
-    padding: 9px;
-  }
-  .search-trigger-label,
-  .kbd-hint {
-    display: none;
-  }
-  .streak-pill-label {
-    display: none;
+    padding: 24px 20px 96px;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .hero-welcome {
     grid-template-columns: 1fr;
-    text-align: left;
+    padding: 26px 24px;
+    gap: 20px;
   }
   .hero-illustration {
     order: -1;
     justify-content: flex-start;
   }
   .hero-illustration img {
-    max-width: 145px;
+    max-width: 165px;
   }
-  .dashboard-secondary-grid {
-    grid-template-columns: 1fr;
+  .hero-title {
+    font-size: clamp(1.95rem, 6.8vw, 2.375rem);
   }
-  .schedule-summary-strip {
-    grid-template-columns: 1fr;
-  }
-  .quick-add-btn {
-    display: none;
-  }
-  .mobile-fab {
-    display: inline-flex;
-  }
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
+  .dashboard-secondary-grid { grid-template-columns: 1fr; }
+  .schedule-summary-strip { grid-template-columns: 1fr; }
+  .quick-add-btn { display: none; }
+  .mobile-fab { display: inline-flex; }
+  .form-grid { grid-template-columns: 1fr; }
   .exams-grid,
   .subjects-grid,
-  .goals-grid {
-    grid-template-columns: 1fr;
-  }
-  .timeline-session-card {
-    flex-direction: column;
-    gap: 10px;
-  }
-  .timeline-time-col {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .toast-container {
-    left: 16px;
-    right: 16px;
-    bottom: 88px;
-    max-width: none;
-  }
-  .timer-ring-wrap {
-    width: 236px;
-    height: 236px;
-  }
-  .timer-display {
-    font-size: 2.95rem;
-  }
+  .goals-grid { grid-template-columns: 1fr; }
+  .timeline-session-card { flex-direction: column; gap: 12px; }
+  .timeline-time-col { display: flex; align-items: baseline; gap: 10px; }
+  .toast-container { left: 16px; right: 16px; bottom: 96px; max-width: none; }
+  .timer-stage { padding: 30px 20px; }
+  .timer-ring-wrap { width: 262px; height: 262px; }
+  .timer-ring-wrap svg { width: 262px; height: 262px; }
+  .timer-display { font-size: 3.35rem; }
 }
 
-@media (max-width: 460px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  .topbar-subtitle {
-    display: none;
-  }
-  .topbar-title {
-    font-size: 1.24rem;
-  }
-  .date-nav-label {
-    min-width: 112px;
-    font-size: 0.8rem;
-  }
-  .hero-welcome {
-    padding: 20px;
-  }
-  .card {
-    padding: 18px;
-  }
-  .modal-dialog {
-    border-radius: var(--radius-lg);
-  }
-  .modal-body, .modal-header {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
+@media (max-width: 500px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .topbar-subtitle { display: none; }
+  .date-nav-label { min-width: 126px; font-size: 0.875rem; }
+  .card { padding: 22px 20px; }
+  .modal-dialog { border-radius: var(--radius-lg); }
+  .modal-header, .modal-body { padding-left: 20px; padding-right: 20px; }
+  .welcome-dialog { padding: 26px 20px 22px; }
+  .welcome-actions { flex-direction: column-reverse; }
+  .welcome-actions .btn { width: 100%; }
+  .filters-bar .select { width: 100% !important; min-width: 0 !important; }
+  .reminder-popover { right: -48px; width: min(350px, 92vw); }
 }

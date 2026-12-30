@@ -9,16 +9,27 @@
   const U = global.StudyBloomUtils;
 
   const VIEW_META = {
-    dashboard: { title: 'Dashboard', subtitle: 'Your calm space for steady progress', module: 'StudyBloomDashboard' },
-    schedule: { title: 'My Schedule', subtitle: 'Organize daily and weekly study sessions', module: 'StudyBloomSchedule' },
-    subjects: { title: 'Subjects', subtitle: 'Manage courses, teachers, and study hours', module: 'StudyBloomSubjects' },
-    tasks: { title: 'Tasks', subtitle: 'Track assignments, priorities, and deadlines', module: 'StudyBloomTasks' },
-    timer: { title: 'Study Timer', subtitle: 'Gentle Pomodoro sprints for deep focus', module: 'StudyBloomTimer' },
-    goals: { title: 'Goals', subtitle: 'Milestones, study targets, and achievements', module: 'StudyBloomGoals' },
-    exams: { title: 'Exam Planner', subtitle: 'Countdowns, topics, and revision checklists', module: 'StudyBloomExams' },
-    analytics: { title: 'Progress & Analytics', subtitle: 'Live insights from your real study activity', module: 'StudyBloomAnalytics' },
-    settings: { title: 'Settings', subtitle: 'Personalize theme, targets, and local backups', module: 'StudyBloomSettings' }
+    dashboard: { title: 'Home', subtitle: 'Your simple plan for today', module: 'StudyBloomDashboard' },
+    schedule: { title: 'Timetable', subtitle: 'Plan your daily and weekly study sessions', module: 'StudyBloomSchedule' },
+    subjects: { title: 'My Subjects', subtitle: 'Organize the subjects you are studying', module: 'StudyBloomSubjects' },
+    tasks: { title: 'My Tasks', subtitle: 'Track what needs to get done', module: 'StudyBloomTasks' },
+    timer: { title: 'Focus Timer', subtitle: 'Study in calm, timed sessions', module: 'StudyBloomTimer' },
+    goals: { title: 'My Goals', subtitle: 'Set simple goals and celebrate milestones', module: 'StudyBloomGoals' },
+    exams: { title: 'Exam Preparation', subtitle: 'Count down and revise step by step', module: 'StudyBloomExams' },
+    analytics: { title: 'My Progress', subtitle: 'See how your study habits are growing', module: 'StudyBloomAnalytics' },
+    settings: { title: 'Settings', subtitle: 'Personalize your app and back up your data', module: 'StudyBloomSettings' }
   };
+
+  const STARTER_SUBJECTS = [
+    { name: 'Mathematics', color: '#D98770' },
+    { name: 'Physics', color: '#5F7A53' },
+    { name: 'Chemistry', color: '#D4A03E' },
+    { name: 'Computer Science', color: '#E07A67' },
+    { name: 'English', color: '#795548' },
+    { name: 'Biology', color: '#5E8B8A' },
+    { name: 'History', color: '#B66E7C' },
+    { name: 'Economics', color: '#8B7B9E' }
+  ];
 
   const app = {
     state: Storage.load(),
@@ -77,7 +88,7 @@
       const valid = theme === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', valid);
       const metaColor = document.querySelector('meta[name="theme-color"]');
-      if (metaColor) metaColor.setAttribute('content', valid === 'dark' ? '#1D1714' : '#FFF8EF');
+      if (metaColor) metaColor.setAttribute('content', valid === 'dark' ? '#1B1512' : '#FFF8F1');
 
       const icon = document.getElementById('themeToggleIcon');
       if (icon) {
@@ -187,14 +198,14 @@
       if (!body) return;
 
       if (!reminders.length) {
-        body.innerHTML = `<p class="muted" style="padding:18px;text-align:center;font-size:0.86rem;">No urgent deadlines right now. Enjoy your calm study flow!</p>`;
+        body.innerHTML = `<p class="muted" style="padding:20px;text-align:center;font-size:0.95rem;">No urgent deadlines right now. Enjoy your calm study flow!</p>`;
         return;
       }
 
       body.innerHTML = reminders.map((r) => `
         <button type="button" class="reminder-item" data-rem-nav="${r.nav}">
-          <span class="stat-icon ${r.urgent ? 'coral' : (r.type === 'exam' ? 'butter' : 'sage')}" style="width:32px;height:32px;border-radius:10px;">
-            <i data-lucide="${r.type === 'exam' ? 'graduation-cap' : r.type === 'schedule' ? 'calendar-days' : 'check-square'}" style="width:15px;height:15px;"></i>
+          <span class="stat-icon ${r.urgent ? 'coral' : (r.type === 'exam' ? 'butter' : 'sage')}" style="width:36px;height:36px;border-radius:11px;">
+            <i data-lucide="${r.type === 'exam' ? 'graduation-cap' : r.type === 'schedule' ? 'calendar-days' : 'check-square'}" style="width:17px;height:17px;"></i>
           </span>
           <div>
             <strong>${U.escapeHtml(r.title)}</strong>
@@ -215,8 +226,24 @@
     closeReminderPopover() {
       const pop = document.getElementById('reminderPopover');
       const bell = document.getElementById('reminderBellBtn');
-      if (pop) pop.hidden = true;
+      if (!pop || pop.hidden || pop.classList.contains('closing')) return;
+      pop.classList.add('closing');
       if (bell) bell.setAttribute('aria-expanded', 'false');
+      setTimeout(() => {
+        pop.hidden = true;
+        pop.classList.remove('closing');
+      }, 175);
+    },
+
+    updateNavRail() {
+      const rail = document.getElementById('navActiveRail');
+      const nav = document.getElementById('sidebarNav');
+      const active = nav?.querySelector('.nav-item.active');
+      if (!rail || !active) return;
+      const top = active.offsetTop + Math.round((active.offsetHeight - 28) / 2);
+      rail.style.transform = `translateY(${top}px)`;
+      rail.style.height = '28px';
+      rail.style.opacity = '1';
     },
 
     updateChrome() {
@@ -263,7 +290,10 @@
       this.currentView = viewId;
 
       document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.nav === viewId);
+        const isActive = btn.dataset.nav === viewId;
+        btn.classList.toggle('active', isActive);
+        if (isActive) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
       });
 
       document.querySelectorAll('.view').forEach((sec) => {
@@ -282,7 +312,8 @@
 
       this.toggleMobileMenu(false);
       this.renderCurrentView();
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      requestAnimationFrame(() => this.updateNavRail());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
     renderCurrentView() {
@@ -295,6 +326,7 @@
         container.querySelectorAll('[data-nav]').forEach((el) => {
           el.addEventListener('click', () => this.navigate(el.dataset.nav));
         });
+        U.animateProgressVisuals(container);
       }
     },
 
@@ -365,6 +397,7 @@
       const backdrop = document.getElementById('searchBackdrop');
       const input = document.getElementById('globalSearchInput');
       if (!backdrop || !input) return;
+      backdrop.classList.remove('closing');
       backdrop.hidden = false;
       backdrop.setAttribute('aria-hidden', 'false');
       input.value = '';
@@ -374,10 +407,13 @@
 
     closeSearchModal() {
       const backdrop = document.getElementById('searchBackdrop');
-      if (backdrop) {
+      if (!backdrop || backdrop.hidden || backdrop.classList.contains('closing')) return;
+      backdrop.classList.add('closing');
+      setTimeout(() => {
         backdrop.hidden = true;
+        backdrop.classList.remove('closing');
         backdrop.setAttribute('aria-hidden', 'true');
-      }
+      }, 180);
     },
 
     renderSearchResults(query) {
@@ -388,7 +424,7 @@
 
       if (!q) {
         Object.entries(VIEW_META).forEach(([id, meta]) => {
-          hits.push({ title: meta.title, sub: meta.subtitle, icon: id === 'dashboard' ? 'layout-dashboard' : id === 'schedule' ? 'calendar-days' : id === 'subjects' ? 'book-open' : id === 'tasks' ? 'check-square' : id === 'timer' ? 'timer' : id === 'goals' ? 'target' : id === 'exams' ? 'graduation-cap' : id === 'analytics' ? 'bar-chart-3' : 'settings', nav: id });
+          hits.push({ title: meta.title, sub: meta.subtitle, icon: id === 'dashboard' ? 'home' : id === 'schedule' ? 'calendar-days' : id === 'subjects' ? 'book-open' : id === 'tasks' ? 'check-square' : id === 'timer' ? 'timer' : id === 'goals' ? 'target' : id === 'exams' ? 'graduation-cap' : id === 'analytics' ? 'bar-chart-3' : 'settings', nav: id });
         });
       } else {
         this.state.tasks.filter((t) => t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q))
@@ -405,7 +441,7 @@
       }
 
       if (!hits.length) {
-        host.innerHTML = `<p class="muted" style="padding:26px;text-align:center;font-size:0.9rem;">No results found for “${U.escapeHtml(query)}”.</p>`;
+        host.innerHTML = `<p class="muted" style="padding:28px;text-align:center;font-size:1rem;">No results found for “${U.escapeHtml(query)}”.</p>`;
         return;
       }
 
@@ -413,8 +449,8 @@
         <button type="button" class="search-result-item" data-sr-nav="${h.nav}">
           <span class="search-result-icon"><i data-lucide="${h.icon}"></i></span>
           <div style="min-width:0;flex:1;">
-            <div style="font-weight:700;font-size:0.91rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escapeHtml(h.title)}</div>
-            <div style="font-size:0.78rem;color:var(--text-muted);">${U.escapeHtml(h.sub)}</div>
+            <div style="font-weight:700;font-size:1.02rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escapeHtml(h.title)}</div>
+            <div style="font-size:0.875rem;color:var(--text-muted);">${U.escapeHtml(h.sub)}</div>
           </div>
         </button>
       `).join('');
@@ -426,6 +462,100 @@
         });
       });
       U.refreshIcons(host);
+    },
+
+    openWelcomeModal() {
+      const backdrop = document.getElementById('welcomeBackdrop');
+      const grid = document.getElementById('welcomeSubjectsGrid');
+      const goalsGrid = document.getElementById('welcomeGoalsGrid');
+      const nameInput = document.getElementById('welcomeNameInput');
+      const sampleChk = document.getElementById('welcomeIncludeSamples');
+      const form = document.getElementById('welcomeForm');
+      const skipBtn = document.getElementById('welcomeSkipBtn');
+      if (!backdrop || !grid || !form) return;
+
+      const selectedSubjs = new Set(['Mathematics', 'Physics', 'Chemistry', 'Computer Science', 'English']);
+      let selectedGoalHrs = 4;
+
+      nameInput.value = this.state.profile.name && this.state.profile.name !== 'Maya Lin' ? this.state.profile.name : '';
+      grid.innerHTML = STARTER_SUBJECTS.map((s) => `
+        <button type="button" class="choice-chip ${selectedSubjs.has(s.name) ? 'selected' : ''}" data-ws-name="${U.escapeHtml(s.name)}">${U.escapeHtml(s.name)}</button>
+      `).join('');
+
+      grid.querySelectorAll('[data-ws-name]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const n = btn.dataset.wsName;
+          if (selectedSubjs.has(n)) selectedSubjs.delete(n);
+          else selectedSubjs.add(n);
+          btn.classList.toggle('selected', selectedSubjs.has(n));
+        });
+      });
+
+      goalsGrid?.querySelectorAll('[data-goal-hrs]').forEach((btn) => {
+        btn.classList.toggle('selected', Number(btn.dataset.goalHrs) === selectedGoalHrs);
+        btn.onclick = () => {
+          selectedGoalHrs = Number(btn.dataset.goalHrs);
+          goalsGrid.querySelectorAll('[data-goal-hrs]').forEach((b) => b.classList.toggle('selected', b === btn));
+        };
+      });
+
+      const closeWelcome = () => {
+        backdrop.classList.add('closing');
+        setTimeout(() => {
+          backdrop.hidden = true;
+          backdrop.classList.remove('closing');
+          backdrop.setAttribute('aria-hidden', 'true');
+        }, 185);
+      };
+
+      skipBtn.onclick = () => {
+        this.state.meta.onboarded = true;
+        this.persistOnly();
+        closeWelcome();
+      };
+
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const studentName = nameInput.value.trim() || 'Student';
+        const includeSamples = sampleChk.checked;
+        const chosenNames = Array.from(selectedSubjs);
+
+        if (includeSamples) {
+          const fresh = Storage.createSeedData();
+          fresh.meta.onboarded = true;
+          fresh.profile.name = studentName;
+          fresh.settings.theme = this.state.settings.theme;
+          fresh.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
+          fresh.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
+          // Keep chosen starter subjects plus any extra picked ones
+          const kept = fresh.subjects.filter((s) => chosenNames.includes(s.name));
+          const keptNames = new Set(kept.map((s) => s.name));
+          STARTER_SUBJECTS.forEach((s) => {
+            if (chosenNames.includes(s.name) && !keptNames.has(s.name)) {
+              kept.push({ id: Storage.uid('subj'), name: s.name, color: s.color, teacher: '', targetHours: 20, createdAt: new Date().toISOString() });
+            }
+          });
+          if (kept.length) fresh.subjects = kept;
+          this.replaceState(fresh);
+        } else {
+          const empty = Storage.createEmptyState({ name: studentName, theme: this.state.settings.theme });
+          empty.meta.onboarded = true;
+          empty.settings.dailyStudyGoalMinutes = selectedGoalHrs * 60;
+          empty.settings.weeklyStudyGoalMinutes = selectedGoalHrs * 60 * 6;
+          empty.subjects = STARTER_SUBJECTS
+            .filter((s) => chosenNames.includes(s.name))
+            .map((s) => ({ id: Storage.uid('subj'), name: s.name, color: s.color, teacher: '', targetHours: 20, createdAt: new Date().toISOString() }));
+          this.replaceState(empty);
+        }
+        closeWelcome();
+        U.showToast(`Welcome, ${studentName}! Your study space is ready.`, 'success');
+      };
+
+      backdrop.classList.remove('closing');
+      backdrop.hidden = false;
+      backdrop.setAttribute('aria-hidden', 'false');
+      U.refreshIcons(backdrop);
+      setTimeout(() => nameInput.focus(), 80);
     },
 
     init() {
@@ -472,10 +602,14 @@
       const pop = document.getElementById('reminderPopover');
       bell?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = pop.hidden;
-        pop.hidden = !willOpen;
-        bell.setAttribute('aria-expanded', String(willOpen));
-        if (willOpen) this.updateRemindersPopover();
+        if (pop.hidden) {
+          pop.classList.remove('closing');
+          pop.hidden = false;
+          bell.setAttribute('aria-expanded', 'true');
+          this.updateRemindersPopover();
+        } else {
+          this.closeReminderPopover();
+        }
       });
       document.getElementById('reminderGoTasksBtn')?.addEventListener('click', () => {
         this.closeReminderPopover();
@@ -529,10 +663,17 @@
       // Render initial view & fade out loader
       this.navigate('dashboard');
       U.refreshIcons(document);
+      requestAnimationFrame(() => this.updateNavRail());
+      window.addEventListener('resize', () => this.updateNavRail());
 
       const loader = document.getElementById('appLoader');
       if (loader) {
-        setTimeout(() => loader.classList.add('hidden'), 360);
+        setTimeout(() => {
+          loader.classList.add('hidden');
+          if (this.state.meta && this.state.meta.onboarded === false) {
+            this.openWelcomeModal();
+          }
+        }, 360);
       }
     }
   };

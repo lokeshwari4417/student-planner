@@ -32,24 +32,24 @@
   ];
 
   const SUBJECT_SWATCHES = [
-    '#C96F52', // Terracotta
-    '#F28C78', // Soft Coral
-    '#748E62', // Sage Leaf
+    '#D98770', // Warm Terracotta Coral
+    '#C96F52', // Deep Clay
+    '#5F7A53', // Deep Sage Leaf
     '#D4A03E', // Warm Butter Gold
-    '#9E7563', // Warm Cocoa
-    '#D98B66', // Apricot Clay
+    '#795548', // Warm Brown
+    '#EAB69D', // Soft Peach Clay
     '#5E8B8A', // Eucalyptus Teal
     '#B66E7C', // Dusty Rose
     '#8B7B9E', // Soft Lavender Taupe
-    '#6B7B58'  // Olive Moss
+    '#839673'  // Olive Sage
   ];
 
   const AVATAR_PRESETS = [
     { id: 'default', label: 'Botanical Portrait', type: 'image', src: './assets/images/avatar-default.svg' },
-    { id: 'initials-peach', label: 'Peach Monogram', type: 'initials', bg: '#FFD6C2', fg: '#735447' },
-    { id: 'initials-sage', label: 'Sage Monogram', type: 'initials', bg: '#B7C9A8', fg: '#382E2A' },
-    { id: 'initials-butter', label: 'Butter Monogram', type: 'initials', bg: '#F6D98B', fg: '#5B4016' },
-    { id: 'initials-coral', label: 'Coral Monogram', type: 'initials', bg: '#F28C78', fg: '#FFFCF7' }
+    { id: 'initials-peach', label: 'Peach Monogram', type: 'initials', bg: '#EAB69D', fg: '#382E2A' },
+    { id: 'initials-sage', label: 'Sage Monogram', type: 'initials', bg: '#BACBB1', fg: '#382E2A' },
+    { id: 'initials-butter', label: 'Butter Monogram', type: 'initials', bg: '#F5DFA5', fg: '#5B4016' },
+    { id: 'initials-coral', label: 'Coral Monogram', type: 'initials', bg: '#D98770', fg: '#FFFCF8' }
   ];
 
   // Safe HTML escaping to prevent XSS from any user input
@@ -134,7 +134,7 @@
     if (preset.type === 'image') {
       return `<img src="${preset.src}" alt="${escapeHtml(profile?.name || 'Student')} avatar" />`;
     }
-    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:${preset.bg};color:${preset.fg};font-family:var(--font-serif);font-weight:700;font-size:0.95rem;">${escapeHtml(getInitials(profile?.name))}</span>`;
+    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:${preset.bg};color:${preset.fg};font-family:var(--font-serif);font-weight:700;font-size:1.1rem;">${escapeHtml(getInitials(profile?.name))}</span>`;
   }
 
   // Exact overlap detection on same date (startA < endB && startB < endA)
@@ -380,8 +380,8 @@
     }
   }
 
-  // Toast Manager
-  function showToast(message, type = 'success', duration = 3200) {
+  // Toast Manager with optional Undo action button
+  function showToast(message, type = 'success', duration = 3400, action = null) {
     const container = document.getElementById('toastContainer');
     if (!container) return;
 
@@ -389,25 +389,40 @@
       : type === 'info' ? 'sparkles'
       : 'check-circle-2';
 
+    const effectiveDuration = action ? Math.max(duration, 5600) : duration;
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
+    toast.setAttribute('role', 'status');
     toast.innerHTML = `
       <i data-lucide="${iconName}"></i>
-      <span>${escapeHtml(message)}</span>
-      <button type="button" class="toast-close" aria-label="Dismiss notification">
+      <span class="toast-msg">${escapeHtml(message)}</span>
+      ${action?.label ? `<button type="button" class="toast-action-btn">${escapeHtml(action.label)}</button>` : ''}
+      <button type="button" class="toast-close" aria-label="Close message">
         <i data-lucide="x"></i>
       </button>
     `;
     container.appendChild(toast);
     refreshIcons(toast);
 
+    let removed = false;
     const removeToast = () => {
-      if (toast.classList.contains('leaving')) return;
+      if (removed) return;
+      removed = true;
       toast.classList.add('leaving');
       setTimeout(() => toast.remove(), 240);
     };
+
+    if (action?.onAction) {
+      const actBtn = toast.querySelector('.toast-action-btn');
+      actBtn?.addEventListener('click', () => {
+        actBtn.disabled = true;
+        action.onAction();
+        removeToast();
+      });
+    }
+
     toast.querySelector('.toast-close').addEventListener('click', removeToast);
-    setTimeout(removeToast, duration);
+    setTimeout(removeToast, effectiveDuration);
   }
 
   // Web Audio gentle chime sound (zero external audio files!)
@@ -450,7 +465,7 @@
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const palette = ['#C96F52', '#F28C78', '#FFD6C2', '#F6D98B', '#B7C9A8', '#735447'];
+    const palette = ['#D98770', '#EAB69D', '#F5DFA5', '#BACBB1', '#795548', '#5F7A53'];
     const particles = Array.from({ length: particleCount }, () => ({
       x: canvas.width * (0.2 + Math.random() * 0.6),
       y: canvas.height * 0.25,
@@ -507,14 +522,37 @@
     requestAnimationFrame(step);
   }
 
-  // Reusable Modal Controller
+  // Animate progress bars and circular rings smoothly on view mount
+  function animateProgressVisuals(root = document) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bars = root.querySelectorAll('.progress-fill[data-target-width]');
+    const rings = root.querySelectorAll('.ring-fg[data-target-offset]');
+    if (reduced) {
+      bars.forEach((b) => { b.style.width = b.dataset.targetWidth; });
+      rings.forEach((r) => { r.style.strokeDashoffset = r.dataset.targetOffset; });
+      return;
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        bars.forEach((b) => { b.style.width = b.dataset.targetWidth; });
+        rings.forEach((r) => { r.style.strokeDashoffset = r.dataset.targetOffset; });
+      });
+    });
+  }
+
+  // Reusable Modal Controller with smooth exit transition
   let modalCleanup = null;
+  let modalCloseTimer = null;
   function openModal({ title, subtitle = '', contentHtml, onMount }) {
     const backdrop = document.getElementById('modalBackdrop');
     const titleEl = document.getElementById('modalTitle');
     const subEl = document.getElementById('modalSubtitle');
     const bodyEl = document.getElementById('modalBody');
     if (!backdrop || !bodyEl) return;
+
+    if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+    backdrop.classList.remove('closing');
 
     titleEl.textContent = title;
     if (subtitle) {
@@ -531,7 +569,6 @@
     if (typeof modalCleanup === 'function') modalCleanup();
     modalCleanup = typeof onMount === 'function' ? onMount(bodyEl, closeModal) : null;
 
-    // Focus first input smoothly
     setTimeout(() => {
       const firstInput = bodyEl.querySelector('input:not([type="hidden"]), select, textarea');
       if (firstInput) firstInput.focus();
@@ -540,16 +577,21 @@
 
   function closeModal() {
     const backdrop = document.getElementById('modalBackdrop');
-    if (!backdrop || backdrop.hidden) return;
-    backdrop.hidden = true;
-    backdrop.setAttribute('aria-hidden', 'true');
+    if (!backdrop || backdrop.hidden || backdrop.classList.contains('closing')) return;
+    backdrop.classList.add('closing');
+    modalCloseTimer = setTimeout(() => {
+      backdrop.hidden = true;
+      backdrop.classList.remove('closing');
+      backdrop.setAttribute('aria-hidden', 'true');
+      modalCloseTimer = null;
+    }, 185);
     if (typeof modalCleanup === 'function') {
       modalCleanup();
       modalCleanup = null;
     }
   }
 
-  // Promise-based Confirmation Dialog
+  // Promise-based Confirmation Dialog with smooth exit transition
   function confirmDialog({ title = 'Are you sure?', message = 'This action cannot be undone.', confirmText = 'Delete', cancelText = 'Cancel', danger = true }) {
     return new Promise((resolve) => {
       const backdrop = document.getElementById('confirmBackdrop');
@@ -559,25 +601,33 @@
       const acceptBtn = document.getElementById('confirmAcceptBtn');
       const iconWrap = document.getElementById('confirmIconWrap');
 
+      backdrop.classList.remove('closing');
       titleEl.textContent = title;
       msgEl.textContent = message;
       cancelBtn.textContent = cancelText;
       acceptBtn.textContent = confirmText;
       acceptBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
       iconWrap.style.background = danger ? 'var(--danger-soft)' : 'var(--peach-soft)';
-      iconWrap.style.color = danger ? 'var(--danger)' : 'var(--terracotta)';
+      iconWrap.style.color = danger ? 'var(--danger)' : 'var(--terracotta-text)';
 
       backdrop.hidden = false;
       backdrop.setAttribute('aria-hidden', 'false');
       refreshIcons(backdrop);
 
+      let closed = false;
       const cleanup = (answer) => {
-        backdrop.hidden = true;
-        backdrop.setAttribute('aria-hidden', 'true');
+        if (closed) return;
+        closed = true;
         cancelBtn.removeEventListener('click', onCancel);
         acceptBtn.removeEventListener('click', onAccept);
         backdrop.removeEventListener('click', onBack);
-        resolve(answer);
+        backdrop.classList.add('closing');
+        setTimeout(() => {
+          backdrop.hidden = true;
+          backdrop.classList.remove('closing');
+          backdrop.setAttribute('aria-hidden', 'true');
+          resolve(answer);
+        }, 185);
       };
       const onCancel = () => cleanup(false);
       const onAccept = () => cleanup(true);
@@ -635,6 +685,7 @@
     showToast,
     playChime,
     fireConfetti,
+    animateProgressVisuals,
     openModal,
     closeModal,
     confirmDialog,

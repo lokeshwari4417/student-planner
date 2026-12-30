@@ -173,6 +173,14 @@
 
           <div class="setting-row">
             <div>
+              <div class="setting-label">Welcome Guide</div>
+              <div class="setting-desc">Reopen the quick setup to pick your name, subjects, and daily goal</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="openWelcomeGuideBtn"><i data-lucide="sparkles"></i>Open Guide</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
               <div class="setting-label">Load Sample Data</div>
               <div class="setting-desc">Populate StudyBloom with realistic demo subjects, tasks &amp; charts</div>
             </div>
@@ -300,6 +308,8 @@
         U.showToast('Could not read JSON file. Please check it is a valid StudyBloom export.', 'error', 4600);
       }
     });
+
+    container.querySelector('#openWelcomeGuideBtn')?.addEventListener('click', () => app.openWelcomeModal());
 
     container.querySelector('#restoreSampleBtn').addEventListener('click', async () => {
       const ok = await U.confirmDialog({

@@ -31,7 +31,7 @@ A warm, calm, Pinterest-inspired student productivity dashboard built with **HTM
 - **Charts**: Chart.js v4 (`assets/vendor/chart.umd.min.js` — bundled locally for offline reliability)
 - **Persistence**: Browser `localStorage` with validation, JSON backup export, and safe import
 - **Audio**: Native Web Audio API gentle harmonic chime (no external MP3 dependencies)
-- **Typography**: Fraunces (serif headings) & Plus Jakarta Sans (modern sans body) via Google Fonts with clean system fallbacks offline
+- **Typography**: Playfair Display (serif headings) & DM Sans (clean modern body) via Google Fonts with graceful system fallbacks offline
 
 ## Project Structure
 

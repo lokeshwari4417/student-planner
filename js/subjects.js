@@ -76,9 +76,15 @@
             errEl.innerHTML = `<span class="form-error">Please enter a subject name.</span>`;
             return;
           }
+          const dupSubj = state.subjects.some((s) => (!existing || s.id !== existing.id) && s.name.trim().toLowerCase() === name.toLowerCase());
+          if (dupSubj) {
+            errEl.hidden = false;
+            errEl.innerHTML = `<span class="form-error">You already have a subject named “${U.escapeHtml(name)}”.</span>`;
+            return;
+          }
           if (!targetHours || targetHours < 1) {
             errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error">Target study hours must be at least 1 hour.</span>`;
+            errEl.innerHTML = `<span class="form-error">Goal hours must be at least 1 hour.</span>`;
             return;
           }
 
@@ -104,16 +110,24 @@
   }
 
   async function deleteSubject(app, id) {
-    const subj = app.state.subjects.find((s) => s.id === id);
-    if (!subj) return;
+    const idx = app.state.subjects.findIndex((s) => s.id === id);
+    if (idx === -1) return;
+    const subj = app.state.subjects[idx];
     const ok = await U.confirmDialog({
       title: `Delete “${subj.name}”?`,
-      message: 'Linked tasks, exams, and sessions will remain saved under General so no progress is accidentally lost.',
-      confirmText: 'Delete subject'
+      message: 'Your saved tasks, exams, and study hours will stay safe.',
+      confirmText: 'Delete Subject'
     });
     if (!ok) return;
-    app.state.subjects = app.state.subjects.filter((s) => s.id !== id);
-    U.showToast(`Removed ${subj.name}.`, 'info');
+    const backup = { ...subj };
+    app.state.subjects.splice(idx, 1);
+    U.showToast(`Deleted ${subj.name}.`, 'info', 5800, {
+      label: 'Undo',
+      onAction: () => {
+        app.state.subjects.splice(Math.min(idx, app.state.subjects.length), 0, backup);
+        app.commit();
+      }
+    });
     app.commit();
   }
 
@@ -153,7 +167,7 @@
               </div>
 
               <div class="progress-track lg">
-                <div class="progress-fill" style="width:${pct}%;background:${s.color};"></div>
+                <div class="progress-fill" style="width:0%;background:${s.color};" data-target-width="${pct}%"></div>
               </div>
 
               <div class="subject-footer">
@@ -165,8 +179,8 @@
         }).join('')}</div>`
       : `<div class="card">${U.emptyStateHtml({
           img: 'empty-subjects.svg',
-          title: 'Plant your first subject',
-          text: 'Organize classes with custom colors, teacher notes, and study hour goals.',
+          title: 'No subjects yet',
+          text: 'Add your subjects to organize your study schedule.',
           ctaLabel: 'Add Subject',
           ctaId: 'subjEmptyAdd'
         })}</div>`;
