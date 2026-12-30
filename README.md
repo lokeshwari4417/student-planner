@@ -25,7 +25,7 @@ A warm, calm, privacy-first **Student Study Planner & Productivity Platform** bu
   - **My Goals**: Synced daily/weekly targets, custom goals, and 8 automatic achievement badges
   - **Exam Preparation**: Chronological countdowns, preparation statuses, revision checklists, and important topics
   - **My Progress**: Live Chart.js analytics calculated solely from real user activity + 12-week study consistency heatmap
-  - **Settings**: Profile editor, welcome guide replay, Light/Dark theme, sound/notifications, JSON backup Export/Import, Demo Data loader, and Reset
+  - **Settings**: Profile editor, welcome guide replay, Light/Dark theme, sound/notifications, JSON backup Export/Import (Merge or Replace), safe legacy sample cleanup (shown only if old sample IDs exist), and scoped Reset
 - `404.html` — Branded 404 page (no blanket SPA rewrite hiding missing files)
 
 ## Tech Stack
@@ -68,7 +68,7 @@ studybloom/
 
 ## Run Locally
 
-Because the site uses root-relative asset paths (`/css/...`, `/js/...`, `/assets/...`) so every clean route works identically in production and locally, run it through a tiny local HTTP server:
+Because the app uses clean multi-page routes (`/` and `/app/`), run it through a tiny local HTTP server (relative asset paths keep styles and scripts working across Live Server, Python HTTP server, and Vercel):
 
 ### Option 1 — VS Code Live Server
 Open this folder in VS Code, right-click `index.html`, and click **Open with Live Server**.

@@ -19,7 +19,7 @@
     const gridColor = isDark ? 'rgba(237,225,214,0.08)' : 'rgba(76,57,50,0.08)';
     const tickColor = isDark ? '#C8B5A8' : '#84736A';
     const todayStr = localDateStr();
-    const goalHours = Number(((Number(state.settings.dailyStudyGoalMinutes) || 240) / 60).toFixed(1));
+    const goalHours = Number(((Number(state.settings.dailyStudyGoalMinutes) || 180) / 60).toFixed(1));
 
     const bgColors = last7.map((d) => (d.dateStr === todayStr ? '#C97961' : '#E7B49C'));
     const hoverColors = last7.map((d) => (d.dateStr === todayStr ? '#B4654E' : '#C97961'));
@@ -44,9 +44,9 @@
           data: last7.map((d) => d.hours),
           backgroundColor: bgColors,
           hoverBackgroundColor: hoverColors,
-          borderRadius: 12,
+          borderRadius: 8,
           borderSkipped: false,
-          maxBarThickness: 48
+          maxBarThickness: 40
         }]
       },
       options: {
@@ -59,10 +59,10 @@
             backgroundColor: isDark ? '#251D19' : '#382E2A',
             titleColor: '#FFF8F1',
             bodyColor: '#F3DDA6',
-            padding: 13,
-            titleFont: { family: 'DM Sans', size: 14, weight: '700' },
-            bodyFont: { family: 'DM Sans', size: 14 },
-            cornerRadius: 12,
+            padding: 10,
+            titleFont: { family: 'DM Sans', size: 12.5, weight: '700' },
+            bodyFont: { family: 'DM Sans', size: 12.5 },
+            cornerRadius: 9,
             callbacks: {
               label: (ctx) => {
                 const d = last7[ctx.dataIndex];
@@ -74,7 +74,7 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: tickColor, font: { family: 'DM Sans', weight: '600', size: 13 } }
+            ticks: { color: tickColor, font: { family: 'DM Sans', weight: '600', size: 12 } }
           },
           y: {
             beginAtZero: true,
@@ -83,7 +83,7 @@
             border: { display: false },
             ticks: {
               color: tickColor,
-              font: { family: 'DM Sans', size: 13 },
+              font: { family: 'DM Sans', size: 12 },
               callback: (v) => `${v}h`
             }
           }
@@ -100,10 +100,11 @@
     const quote = U.QUOTES[quoteIdx];
 
     const todayMins = U.getStudyMinutesForDate(state, todayStr);
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
+    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
     const goalPct = Math.min(100, Math.round((todayMins / goalMins) * 100));
     const remainingMins = Math.max(0, goalMins - todayMins);
     const streak = U.calculateStreak(state);
+    const isBrandNewEmpty = state.subjects.length === 0 && state.sessions.length === 0 && state.tasks.length === 0 && state.goals.length === 0 && state.exams.length === 0 && state.timerHistory.length === 0;
 
     const todaySessions = state.sessions
       .filter((s) => s.date === todayStr)
@@ -128,17 +129,17 @@
     const weekTotalMins = U.getLastNDaysStats(state, 7).reduce((a, d) => a + d.minutes, 0);
     const activeGoalsCount = state.goals.filter((g) => g.currentValue < g.targetValue).length;
 
-    const ringRadius = 26;
+    const ringRadius = 16;
     const ringCirc = 2 * Math.PI * ringRadius;
     const ringOffset = ringCirc * (1 - goalPct / 100);
 
     const nextScheduleHtml = nextSession
       ? `
-        <div class="session-row" style="padding:18px 20px;margin-bottom:14px;background:var(--bg-surface-alt);border-color:var(--peach);">
+        <div class="session-row" style="padding:13px 15px;margin-bottom:10px;background:var(--bg-surface-alt);border-color:var(--peach);">
           <span class="session-color-bar" style="background:${nextSubj?.color || '#C97961'};"></span>
           <div class="item-body">
-            <span class="chip chip-warn" style="margin-bottom:8px;">Up next</span>
-            <div class="item-title" style="font-size:1.2rem;font-family:var(--font-serif);">${U.escapeHtml(nextSession.title)}</div>
+            <span class="chip chip-warn" style="margin-bottom:6px;">Up next</span>
+            <div class="item-title" style="font-size:1.05rem;font-family:var(--font-serif);">${U.escapeHtml(nextSession.title)}</div>
             <div class="item-meta">
               <span class="subj-dot" style="background:${nextSubj?.color || '#C97961'};"></span>
               <span>${U.escapeHtml(nextSubj?.name || 'General')}</span>
@@ -212,18 +213,18 @@
 
     container.innerHTML = `
       <!-- Welcome Banner -->
-      <section class="hero-welcome" style="padding:36px 40px;">
+      <section class="hero-welcome">
         <div>
-          <p class="hero-date" style="margin-bottom:8px;">${U.escapeHtml(todayLong)}${nextExam ? ` · Next exam: ${U.escapeHtml(nextExam.title)} (${U.daysUntil(nextExam.date) === 0 ? 'Today' : `${U.daysUntil(nextExam.date)}d`})` : ''}</p>
+          <p class="hero-date" style="margin-bottom:4px;">${U.escapeHtml(todayLong)}${nextExam ? ` · Next exam: ${U.escapeHtml(nextExam.title)} (${U.daysUntil(nextExam.date) === 0 ? 'Today' : `${U.daysUntil(nextExam.date)}d`})` : ''}</p>
           <h2 class="hero-title">${U.getGreeting()}, <button type="button" class="hero-name-btn" id="dashEditNameBtn" title="Edit your name">${U.escapeHtml(state.profile.name)}</button>!</h2>
-          <p class="hero-date" style="margin:6px 0 18px;font-size:1.125rem;">Ready to make today productive?</p>
+          <p class="hero-date" style="margin:4px 0 14px;font-size:0.90625rem;">${isBrandNewEmpty ? 'Your study journey starts here.' : 'Ready to make today productive?'}</p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="dashAddTaskHeroBtn"><i data-lucide="plus"></i><span>Add Task</span></button>
             <button type="button" class="btn btn-secondary" id="dashStartFocusBtn"><i data-lucide="play"></i><span>Start Focus Timer</span></button>
           </div>
         </div>
         <div class="hero-illustration">
-          <img src="../assets/images/hero-botanical.svg" alt="Study books, blooming vase, and warm mug" width="248" height="181" />
+          <img src="../assets/images/hero-botanical.svg" alt="Study books, blooming vase, and warm mug" width="168" height="123" />
         </div>
       </section>
 
@@ -250,10 +251,10 @@
         <article class="stat-card accent-butter">
           <div class="stat-top">
             <span class="stat-label">Daily Goal</span>
-            <div class="circular-ring" style="width:62px;height:62px;flex-shrink:0;">
-              <svg width="62" height="62" viewBox="0 0 62 62">
-                <circle class="ring-bg" cx="31" cy="31" r="${ringRadius}" stroke-width="6"></circle>
-                <circle class="ring-fg" cx="31" cy="31" r="${ringRadius}" stroke-width="6"
+            <div class="circular-ring" style="width:40px;height:40px;flex-shrink:0;">
+              <svg width="40" height="40" viewBox="0 0 40 40">
+                <circle class="ring-bg" cx="20" cy="20" r="${ringRadius}" stroke-width="4"></circle>
+                <circle class="ring-fg" cx="20" cy="20" r="${ringRadius}" stroke-width="4"
                   stroke="${goalPct >= 100 ? '#4F6E42' : '#C97961'}"
                   stroke-dasharray="${ringCirc.toFixed(2)}"
                   stroke-dashoffset="${ringCirc.toFixed(2)}"
@@ -324,7 +325,7 @@
               compact: true
             })
         }
-        <p class="hero-quote" id="dashQuoteLine" style="cursor:pointer;margin:20px auto 0;text-align:center;font-size:1.0625rem;" title="Click for another quote">“${U.escapeHtml(quote.text)}”</p>
+        <p class="hero-quote" id="dashQuoteLine" style="cursor:pointer;margin:14px auto 0;text-align:center;font-size:0.875rem;" title="Click for another quote">“${U.escapeHtml(quote.text)}”</p>
       </section>
     `;
 

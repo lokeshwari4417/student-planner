@@ -134,7 +134,7 @@
     if (preset.type === 'image') {
       return `<img src="${preset.src}" alt="${escapeHtml(profile?.name || 'Student')} avatar" />`;
     }
-    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:${preset.bg};color:${preset.fg};font-family:var(--font-serif);font-weight:700;font-size:1.1rem;">${escapeHtml(getInitials(profile?.name))}</span>`;
+    return `<span style="width:100%;height:100%;display:grid;place-items:center;background:${preset.bg};color:${preset.fg};font-family:var(--font-serif);font-weight:700;font-size:0.85rem;">${escapeHtml(getInitials(profile?.name))}</span>`;
   }
 
   // Exact overlap detection on same date (startA < endB && startB < endA)
@@ -297,7 +297,7 @@
   // Daily Productivity Score (0–100) based on real progress
   function calculateDailyProductivityScore(state) {
     const todayStr = localDateStr();
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
+    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
     const studiedMins = getStudyMinutesForDate(state, todayStr);
     const studyPart = Math.min(1, studiedMins / goalMins) * 50;
 
@@ -319,7 +319,7 @@
   function calculateWeeklyProductivity(state) {
     const last7 = getLastNDaysStats(state, 7);
     const mins = last7.reduce((a, d) => a + d.minutes, 0);
-    const target = Math.max(60, Number(state.settings.weeklyStudyGoalMinutes) || 1440);
+    const target = Math.max(60, Number(state.settings.weeklyStudyGoalMinutes) || 1080);
     return Math.min(100, Math.round((mins / target) * 100));
   }
 
@@ -333,7 +333,7 @@
     const longestStreak = calculateLongestStreak(state);
     const completedGoals = state.goals.filter((g) => g.currentValue >= g.targetValue).length;
     const todayMins = getStudyMinutesForDate(state, localDateStr());
-    const dailyGoal = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
+    const dailyGoal = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
 
     const defs = [
       { id: 'first_bloom', title: 'First Bloom', desc: 'Complete your first study session or focus sprint', icon: 'flower-2', tone: 'peach', unlocked: totalStudyMins > 0, progress: totalStudyMins > 0 ? 100 : 0 },

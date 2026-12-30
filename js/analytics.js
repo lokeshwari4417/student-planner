@@ -19,7 +19,7 @@
   function buildHeatmapHtml(state) {
     const today = new Date();
     const todayStr = localDateStr(today);
-    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
+    const goalMins = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
     // 12 weeks ending on current week's end
     const totalDays = 12 * 7;
     const start = addDays(today, -(totalDays - 1));
@@ -76,10 +76,10 @@
       backgroundColor: isDark ? '#251D19' : '#382E2A',
       titleColor: '#FFF8F1',
       bodyColor: '#F5DFA5',
-      padding: 13,
-      titleFont: { family: 'DM Sans', size: 14, weight: '700' },
-      bodyFont: { family: 'DM Sans', size: 14 },
-      cornerRadius: 12
+      padding: 10,
+      titleFont: { family: 'DM Sans', size: 12.5, weight: '700' },
+      bodyFont: { family: 'DM Sans', size: 12.5 },
+      cornerRadius: 9
     };
 
     // 1. Trend Chart (Bar for weekly, smooth Area Line for monthly)
@@ -95,12 +95,12 @@
             backgroundColor: period === 'weekly' ? '#C97961' : 'rgba(201,121,97,0.18)',
             borderColor: '#C97961',
             borderWidth: period === 'weekly' ? 0 : 3,
-            borderRadius: period === 'weekly' ? 12 : 0,
+            borderRadius: period === 'weekly' ? 8 : 0,
             fill: period === 'monthly',
             tension: 0.36,
-            pointRadius: period === 'monthly' ? 4 : 0,
+            pointRadius: period === 'monthly' ? 3.5 : 0,
             pointBackgroundColor: '#C97961',
-            maxBarThickness: 48
+            maxBarThickness: 40
           }]
         },
         options: {
@@ -117,13 +117,13 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: tickColor, maxTicksLimit: period === 'weekly' ? 7 : 8, font: { family: 'DM Sans', size: 13, weight: '600' } }
+              ticks: { color: tickColor, maxTicksLimit: period === 'weekly' ? 7 : 8, font: { family: 'DM Sans', size: 12, weight: '600' } }
             },
             y: {
               beginAtZero: true,
               grid: { color: gridColor, drawTicks: false },
               border: { display: false },
-              ticks: { color: tickColor, font: { family: 'DM Sans', size: 13 }, callback: (v) => `${v}h` }
+              ticks: { color: tickColor, font: { family: 'DM Sans', size: 12 }, callback: (v) => `${v}h` }
             }
           }
         }
@@ -158,7 +158,7 @@
             plugins: {
               legend: {
                 position: 'bottom',
-                labels: { color: tickColor, usePointStyle: true, padding: 16, font: { family: 'DM Sans', size: 13, weight: '600' } }
+                labels: { color: tickColor, usePointStyle: true, padding: 12, font: { family: 'DM Sans', size: 12, weight: '600' } }
               },
               tooltip: {
                 ...tooltipStyle,
@@ -176,7 +176,7 @@
         const ctx = subjEl.getContext('2d');
         ctx.clearRect(0, 0, subjEl.width, subjEl.height);
         ctx.fillStyle = tickColor;
-        ctx.font = '600 15px DM Sans, sans-serif';
+        ctx.font = '600 13px DM Sans, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('Log study sessions to view subject breakdown', subjEl.width / 2, subjEl.height / 2);
       }
@@ -195,13 +195,13 @@
               label: 'Scheduled',
               data: compStats.map((d) => d.scheduledHours),
               backgroundColor: isDark ? 'rgba(243,221,166,0.48)' : '#F3DDA6',
-              borderRadius: 9
+              borderRadius: 6
             },
             {
               label: 'Actual Studied',
               data: compStats.map((d) => d.hours),
               backgroundColor: '#4F6E42',
-              borderRadius: 9
+              borderRadius: 6
             }
           ]
         },
@@ -210,12 +210,12 @@
           maintainAspectRatio: false,
           animation: reduced ? false : { duration: 760 },
           plugins: {
-            legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 13, weight: '600' } } },
+            legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 12, weight: '600' } } },
             tooltip: tooltipStyle
           },
           scales: {
-            x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 13 } } },
-            y: { beginAtZero: true, grid: { color: gridColor }, border: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 13 }, callback: (v) => `${v}h` } }
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 12 } } },
+            y: { beginAtZero: true, grid: { color: gridColor }, border: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 12 }, callback: (v) => `${v}h` } }
           }
         }
       }));
@@ -233,8 +233,8 @@
         data: {
           labels: ['High Priority', 'Medium Priority', 'Low Priority'],
           datasets: [
-            { label: 'Completed', data: doneCounts, backgroundColor: '#B8C9AD', borderRadius: 9 },
-            { label: 'Pending', data: openCounts, backgroundColor: '#C97961', borderRadius: 9 }
+            { label: 'Completed', data: doneCounts, backgroundColor: '#B8C9AD', borderRadius: 6 },
+            { label: 'Pending', data: openCounts, backgroundColor: '#C97961', borderRadius: 6 }
           ]
         },
         options: {
@@ -242,12 +242,12 @@
           maintainAspectRatio: false,
           animation: reduced ? false : { duration: 760 },
           plugins: {
-            legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 13, weight: '600' } } },
+            legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true, font: { family: 'DM Sans', size: 12, weight: '600' } } },
             tooltip: tooltipStyle
           },
           scales: {
-            x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 13 } } },
-            y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, border: { display: false }, ticks: { stepSize: 1, color: tickColor, font: { family: 'DM Sans', size: 13 } } }
+            x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'DM Sans', size: 12 } } },
+            y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, border: { display: false }, ticks: { stepSize: 1, color: tickColor, font: { family: 'DM Sans', size: 12 } } }
           }
         }
       }));
@@ -269,8 +269,8 @@
       destroyCharts();
       container.innerHTML = `<div class="card">${U.emptyStateHtml({
         img: 'empty-goals.svg',
-        title: 'No study data yet',
-        text: 'Complete your first study session, task, or Pomodoro focus sprint to unlock real charts, streaks, and subject breakdowns.',
+        title: 'Your progress will appear here once you start studying.',
+        text: 'Complete your first study session, task, or Pomodoro sprint to see real charts, streaks, and subject breakdowns.',
         ctaLabel: 'Add Study Session',
         ctaId: 'anEmptyAddSession'
       })}</div>`;
@@ -321,7 +321,7 @@
               <p class="card-subtitle">Calculated from completed sessions and Pomodoro sprints</p>
             </div>
           </div>
-          <div class="chart-card-body" style="height:310px;">
+          <div class="chart-card-body" style="height:248px;">
             <canvas id="analyticsTrendChart"></canvas>
           </div>
         </article>
@@ -333,7 +333,7 @@
               <p class="card-subtitle">${period === 'weekly' ? 'Last 7 days' : 'Last 30 days'} by subject</p>
             </div>
           </div>
-          <div class="chart-card-body" style="height:310px;">
+          <div class="chart-card-body" style="height:248px;">
             <canvas id="analyticsSubjectChart"></canvas>
           </div>
         </article>
@@ -347,7 +347,7 @@
               <p class="card-subtitle">Compare your weekly plan with completed hours</p>
             </div>
           </div>
-          <div class="chart-card-body" style="height:285px;">
+          <div class="chart-card-body" style="height:228px;">
             <canvas id="analyticsCompareChart"></canvas>
           </div>
         </article>
@@ -359,13 +359,13 @@
               <p class="card-subtitle">Completed vs. remaining tasks across priority levels</p>
             </div>
           </div>
-          <div class="chart-card-body" style="height:285px;">
+          <div class="chart-card-body" style="height:228px;">
             <canvas id="analyticsTasksChart"></canvas>
           </div>
         </article>
       </div>
 
-      <article class="card" style="margin-top:20px;">
+      <article class="card" style="margin-top:16px;">
         <div class="card-header">
           <div>
             <h2 class="card-title">12-Week Study Consistency Calendar</h2>

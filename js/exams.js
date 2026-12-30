@@ -179,7 +179,7 @@
               </div>
 
               <div>
-                <h3 style="font-size:1.4rem;margin-bottom:8px;">${U.escapeHtml(ex.title)}</h3>
+                <h3 style="font-family:var(--font-sans);font-size:1.0625rem;font-weight:600;margin-bottom:5px;">${U.escapeHtml(ex.title)}</h3>
                 <div class="item-meta">
                   <span class="item-meta-inline"><i data-lucide="calendar"></i>${U.formatReadableDate(ex.date)} · ${U.formatTime12(ex.time)}</span>
                   <span>· ${ex.totalMarks} marks</span>
@@ -187,63 +187,63 @@
                 </div>
               </div>
 
-              <div style="display:flex;align-items:center;gap:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
                 <label class="form-label" style="margin:0;white-space:nowrap;">Status:</label>
-                <select class="select" data-exam-status="${ex.id}" style="padding:8px 12px;font-size:0.95rem;">
+                <select class="select" data-exam-status="${ex.id}" style="min-height:34px;padding:5px 10px;font-size:0.84375rem;">
                   ${STATUSES.map((st) => `<option value="${st}" ${ex.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                 </select>
               </div>
 
               <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.9375rem;font-weight:700;margin-bottom:8px;color:var(--text-secondary);">
+                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;font-weight:600;margin-bottom:6px;color:var(--text-secondary);">
                   <span>Revision Checklist (${ckDone}/${ckTotal})</span>
                   <span>${ckPct}%</span>
                 </div>
-                <div class="progress-track" style="margin-bottom:12px;">
+                <div class="progress-track" style="margin-bottom:10px;">
                   <div class="progress-fill ${ckPct === 100 ? 'sage' : ''}" style="width:0%;" data-target-width="${ckPct}%"></div>
                 </div>
                 <div class="checklist-items">
                   ${ex.checklist.length
                     ? ex.checklist.map((ck) => `
                         <div class="checklist-row ${ck.done ? 'done' : ''}">
-                          <button type="button" class="check-btn ${ck.done ? 'checked' : ''}" style="width:22px;height:22px;border-radius:7px;" data-ck-toggle="${ex.id}:${ck.id}" aria-label="Toggle revision step">
-                            <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          <button type="button" class="check-btn ${ck.done ? 'checked' : ''}" style="flex:0 0 18px;width:18px;height:18px;border-radius:5px;" data-ck-toggle="${ex.id}:${ck.id}" aria-label="Toggle revision step">
+                            <svg viewBox="0 0 24 24" style="width:12px;height:12px;"><polyline points="5 13 10 18 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                           </button>
                           <span style="flex:1;">${U.escapeHtml(ck.text)}</span>
-                          <button type="button" class="icon-btn sm danger" style="width:28px;height:28px;" data-ck-del="${ex.id}:${ck.id}" aria-label="Remove item"><i data-lucide="x"></i></button>
+                          <button type="button" class="icon-btn sm danger" style="width:26px;height:26px;" data-ck-del="${ex.id}:${ck.id}" aria-label="Remove item"><i data-lucide="x"></i></button>
                         </div>
                       `).join('')
-                    : `<p class="muted" style="font-size:0.92rem;">Add revision steps below to track readiness.</p>`
+                    : `<p class="muted" style="font-size:0.8125rem;">Add revision steps below to track readiness.</p>`
                   }
                 </div>
                 <form class="inline-add-row" data-ck-form="${ex.id}">
-                  <input class="input" type="text" placeholder="Add revision checklist item…" style="padding:9px 13px;font-size:0.95rem;" />
+                  <input class="input" type="text" placeholder="Add revision checklist item…" style="min-height:34px;padding:6px 10px;font-size:0.84375rem;" />
                   <button type="submit" class="btn btn-secondary btn-sm">Add</button>
                 </form>
               </div>
 
               <div>
-                <div style="font-size:0.9375rem;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">Important Topics</div>
+                <div style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Important Topics</div>
                 <div class="topics-wrap">
                   ${ex.topics.map((tp, idx) => `
                     <span class="topic-tag">${U.escapeHtml(tp)}
-                      <button type="button" data-topic-del="${ex.id}:${idx}" aria-label="Remove topic" style="color:var(--text-muted);display:inline-grid;"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
+                      <button type="button" data-topic-del="${ex.id}:${idx}" aria-label="Remove topic" style="color:var(--text-muted);display:inline-grid;"><i data-lucide="x" style="width:13px;height:13px;"></i></button>
                     </span>
                   `).join('')}
                 </div>
                 <form class="inline-add-row" data-topic-form="${ex.id}">
-                  <input class="input" type="text" placeholder="Add important topic…" style="padding:8px 13px;font-size:0.94rem;" />
+                  <input class="input" type="text" placeholder="Add important topic…" style="min-height:34px;padding:6px 10px;font-size:0.84375rem;" />
                   <button type="submit" class="btn btn-ghost btn-sm">+ Topic</button>
                 </form>
               </div>
-              ${ex.notes ? `<p class="muted" style="font-size:0.92rem;border-top:1px dashed var(--border-subtle);padding-top:11px;">${U.escapeHtml(ex.notes)}</p>` : ''}
+              ${ex.notes ? `<p class="muted" style="font-size:0.8125rem;border-top:1px dashed var(--border-subtle);padding-top:9px;">${U.escapeHtml(ex.notes)}</p>` : ''}
             </article>
           `;
         }).join('')}</div>`
       : `<div class="card">${U.emptyStateHtml({
           img: 'empty-exams.svg',
-          title: 'No upcoming exams yet',
-          text: 'No upcoming exams added yet. Add your next exam to start preparing.',
+          title: 'No upcoming exams added.',
+          text: 'Add your next exam date to track countdowns and revision topics.',
           ctaLabel: 'Add Exam',
           ctaId: 'examEmptyAdd'
         })}</div>`;

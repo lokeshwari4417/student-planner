@@ -213,11 +213,11 @@
   function render(container, app) {
     const state = app.state;
     const todayMins = U.getStudyMinutesForDate(state, localDateStr());
-    const dailyGoal = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 240);
+    const dailyGoal = Math.max(15, Number(state.settings.dailyStudyGoalMinutes) || 180);
     const dailyPct = Math.min(100, Math.round((todayMins / dailyGoal) * 100));
 
     const weekMins = U.getLastNDaysStats(state, 7).reduce((a, d) => a + d.minutes, 0);
-    const weeklyGoal = Math.max(60, Number(state.settings.weeklyStudyGoalMinutes) || 1440);
+    const weeklyGoal = Math.max(60, Number(state.settings.weeklyStudyGoalMinutes) || 1080);
     const weeklyPct = Math.min(100, Math.round((weekMins / weeklyGoal) * 100));
 
     const achievements = U.getAchievements(state);
@@ -249,7 +249,7 @@
           <div class="progress-track lg">
             <div class="progress-fill ${dailyPct >= 100 ? 'sage' : ''}" style="width:0%;" data-target-width="${dailyPct}%"></div>
           </div>
-          <p class="muted" style="font-size:0.95rem;">${dailyPct >= 100 ? 'Amazing! You hit today’s goal!' : `${U.formatHoursMinutes(dailyGoal - todayMins)} left for today.`}</p>
+          <p class="muted" style="font-size:0.84375rem;">${dailyPct >= 100 ? 'Amazing! You hit today’s goal!' : `${U.formatHoursMinutes(dailyGoal - todayMins)} left for today.`}</p>
         </article>
 
         <article class="card goal-card ${weeklyPct >= 100 ? 'completed' : ''}">
@@ -267,12 +267,12 @@
           <div class="progress-track lg">
             <div class="progress-fill ${weeklyPct >= 100 ? 'sage' : 'butter'}" style="width:0%;" data-target-width="${weeklyPct}%"></div>
           </div>
-          <p class="muted" style="font-size:0.95rem;">${weeklyPct >= 100 ? 'Weekly target crushed!' : `${U.formatHoursMinutes(weeklyGoal - weekMins)} remaining this week.`}</p>
+          <p class="muted" style="font-size:0.84375rem;">${weeklyPct >= 100 ? 'Weekly target crushed!' : `${U.formatHoursMinutes(weeklyGoal - weekMins)} remaining this week.`}</p>
         </article>
       </div>
 
       <!-- Custom Academic Goals -->
-      <div class="card-header" style="margin-bottom:18px;">
+      <div class="card-header" style="margin-bottom:14px;">
         <h2 class="section-heading">Custom Academic Goals</h2>
       </div>
       ${state.goals.length
@@ -292,10 +292,10 @@
                     <button type="button" class="icon-btn sm danger" data-goal-delete="${g.id}" aria-label="Delete goal"><i data-lucide="trash-2"></i></button>
                   </div>
                 </div>
-                <h3 style="font-size:1.35rem;">${U.escapeHtml(g.title)}</h3>
-                ${g.notes ? `<p class="muted" style="font-size:0.9375rem;">${U.escapeHtml(g.notes)}</p>` : ''}
+                <h3 style="font-family:var(--font-sans);font-size:1rem;font-weight:600;">${U.escapeHtml(g.title)}</h3>
+                ${g.notes ? `<p class="muted" style="font-size:0.8125rem;">${U.escapeHtml(g.notes)}</p>` : ''}
                 <div class="subject-metrics">
-                  <div class="subject-hours-big" style="font-size:1.65rem;">${g.currentValue} <span>/ ${g.targetValue} ${U.escapeHtml(g.unit)}</span></div>
+                  <div class="subject-hours-big" style="font-size:1.25rem;">${g.currentValue} <span>/ ${g.targetValue} ${U.escapeHtml(g.unit)}</span></div>
                   <span class="subject-pct" style="color:${done ? 'var(--sage-dark)' : 'var(--terracotta-text)'};">${pct}%</span>
                 </div>
                 <div class="progress-track lg">
@@ -311,17 +311,17 @@
               </article>
             `;
           }).join('')}</div>`
-        : `<div class="card" style="margin-bottom:28px;">${U.emptyStateHtml({
+        : `<div class="card" style="margin-bottom:20px;">${U.emptyStateHtml({
             img: 'empty-goals.svg',
-            title: 'No goals set yet',
-            text: "You haven't set any goals yet. Add one small milestone to begin.",
+            title: 'Set your first study goal.',
+            text: 'Choose a small milestone to track your progress honestly.',
             ctaLabel: 'Add Goal',
             ctaId: 'goalEmptyAdd'
           })}</div>`
       }
 
       <!-- Achievement Badges Showcase -->
-      <div class="card-header" style="margin-bottom:18px;">
+      <div class="card-header" style="margin-bottom:14px;">
         <div>
           <h2 class="section-heading">Achievement Badges</h2>
           <p class="card-subtitle">Earned automatically from your genuine study activity</p>

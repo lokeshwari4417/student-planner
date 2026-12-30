@@ -117,13 +117,16 @@
     };
   }
 
-  // Deduplicate array items by ID preserving first occurrence
-  function dedupeById(arr) {
+  // Deduplicate array items by exact ID preserving first occurrence
+  function dedupeById(arr, stats = null) {
     const seen = new Set();
     const out = [];
     for (const item of arr) {
       if (!item || typeof item.id !== 'string' || !item.id.trim()) continue;
-      if (seen.has(item.id)) continue;
+      if (seen.has(item.id)) {
+        if (stats) stats.dedupedCount++;
+        continue;
+      }
       seen.add(item.id);
       out.push(item);
     }
@@ -150,6 +153,7 @@
     }
 
     const now = new Date().toISOString();
+    const stats = { dedupedCount: 0 };
 
     const validSubjects = dedupeById(
       raw.subjects
@@ -162,7 +166,8 @@
           description: typeof s.description === 'string' ? s.description.trim().slice(0, 240) : '',
           targetHours: Math.max(1, Math.min(2000, Number(s.targetHours) || 10)),
           createdAt: typeof s.createdAt === 'string' ? s.createdAt : now
-        }))
+        })),
+      stats
     );
 
     const subjectIds = new Set(validSubjects.map((s) => s.id));
@@ -184,7 +189,8 @@
             description: typeof x.description === 'string' ? x.description.trim().slice(0, 400) : '',
             createdAt: typeof x.createdAt === 'string' ? x.createdAt : now
           };
-        })
+        }),
+      stats
     );
 
     const validTasks = dedupeById(
@@ -200,7 +206,8 @@
           completedAt: typeof t.completedAt === 'string' ? t.completedAt : null,
           notes: typeof t.notes === 'string' ? t.notes.trim().slice(0, 400) : '',
           createdAt: typeof t.createdAt === 'string' ? t.createdAt : now
-        }))
+        })),
+      stats
     );
 
     const validGoals = dedupeById(
@@ -217,7 +224,8 @@
           targetDate: DATE_RE.test(g.targetDate) ? g.targetDate : '',
           notes: typeof g.notes === 'string' ? g.notes.trim().slice(0, 300) : '',
           createdAt: typeof g.createdAt === 'string' ? g.createdAt : now
-        }))
+        })),
+      stats
     );
 
     const validExams = dedupeById(
@@ -237,12 +245,14 @@
             ? dedupeById(
                 e.checklist
                   .filter((c) => c && typeof c.text === 'string' && c.text.trim())
-                  .map((c) => ({ id: typeof c.id === 'string' && c.id ? c.id : uid('ck'), text: String(c.text).trim().slice(0, 160), done: Boolean(c.done) }))
+                  .map((c) => ({ id: typeof c.id === 'string' && c.id ? c.id : uid('ck'), text: String(c.text).trim().slice(0, 160), done: Boolean(c.done) })),
+                stats
               )
             : [],
           notes: typeof e.notes === 'string' ? e.notes.trim().slice(0, 400) : '',
           createdAt: typeof e.createdAt === 'string' ? e.createdAt : now
-        }))
+        })),
+      stats
     );
 
     const validTimerHistory = dedupeById(
@@ -256,7 +266,8 @@
           completedAt: typeof h.completedAt === 'string' ? h.completedAt : now,
           date: h.date,
           note: typeof h.note === 'string' ? h.note.trim().slice(0, 160) : ''
-        }))
+        })),
+      stats
     );
 
     const normalized = {
@@ -299,7 +310,7 @@
       timerHistory: validTimerHistory
     };
 
-    return { valid: true, data: normalized };
+    return { valid: true, data: normalized, dedupedCount: stats.dedupedCount };
   }
 
   // Centralized CRUD helpers
@@ -378,28 +389,28 @@
 
     const remapSubj = (id) => (id && subjMap.has(id) ? subjMap.get(id) : '');
 
-    // Helper for duplicate key merging
-    const mergeCollection = (col, keyFn) => {
+    // Helper for duplicate key merging — never drop distinct tasks/goals/exams solely by matching title
+    const mergeCollection = (col, keyFn = null) => {
       const existingIds = new Set(merged[col].map((x) => x.id));
-      const existingKeys = new Set(merged[col].map(keyFn));
+      const existingKeys = keyFn ? new Set(merged[col].map(keyFn)) : null;
       for (const item of incoming[col]) {
         const mapped = { ...item, subjectId: remapSubj(item.subjectId) };
-        const key = keyFn(mapped);
-        if (existingIds.has(mapped.id) || existingKeys.has(key)) {
+        const key = keyFn ? keyFn(mapped) : null;
+        if (existingIds.has(mapped.id) || (existingKeys && existingKeys.has(key))) {
           stats.skipped++;
         } else {
           merged[col].push(mapped);
           existingIds.add(mapped.id);
-          existingKeys.add(key);
+          if (existingKeys) existingKeys.add(key);
           stats.added++;
         }
       }
     };
 
-    mergeCollection('sessions', (s) => `${s.date}|${s.startTime}|${s.endTime}|${s.title.toLowerCase()}`);
-    mergeCollection('tasks', (t) => `${t.dueDate}|${t.title.toLowerCase()}`);
-    mergeCollection('goals', (g) => `${g.title.toLowerCase()}|${g.targetDate}`);
-    mergeCollection('exams', (e) => `${e.date}|${e.title.toLowerCase()}`);
+    mergeCollection('sessions', (s) => `${s.date}|${s.startTime}|${s.endTime}|${s.subjectId}|${s.title.toLowerCase()}`);
+    mergeCollection('tasks');
+    mergeCollection('goals');
+    mergeCollection('exams');
     mergeCollection('timerHistory', (h) => `${h.completedAt}|${h.durationMinutes}|${h.subjectId}`);
 
     return { merged, stats };
@@ -469,11 +480,11 @@
       const parsed = JSON.parse(raw);
       const check = validateImportedData(parsed);
       if (check.valid) {
-        // Migrate schema version cleanly without deleting any user data
-        if ((parsed.version || 1) < SCHEMA_VERSION) {
+        // Migrate schema version or persist exact duplicate-ID cleanup without touching genuine user records
+        if ((parsed.version || 1) < SCHEMA_VERSION || check.dedupedCount > 0) {
           save(check.data);
         }
-        return { state: check.data, status };
+        return { state: check.data, status: { ...status, dedupedCount: check.dedupedCount } };
       }
 
       // Preserve corrupted data separately instead of silently wiping it!

@@ -1,28 +1,28 @@
 /* ==========================================================================
-   StudyBloom — Responsive Layout Repair (360px → 1920px, Zero Overflow)
+   StudyBloom — Responsive Breakpoints (1920px → 360px, Zero Clipping)
    ========================================================================== */
 
-@media (max-width: 1380px) {
+@media (max-width: 1280px) {
+  .search-trigger {
+    min-width: 148px;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1120px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dashboard-secondary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dashboard-secondary-grid > :last-child {
-    grid-column: 1 / -1;
-  }
+  .dashboard-grid,
+  .timer-layout,
+  .goals-core-grid,
+  .settings-grid,
   .analytics-charts-grid,
   .analytics-charts-grid.even {
     grid-template-columns: 1fr;
   }
-  .search-trigger {
-    min-width: 165px;
-  }
-}
-
-/* Laptop & Compact Desktop: prevent topbar crowding next to 296px sidebar */
-@media (max-width: 1240px) {
   .search-trigger-label,
   .kbd-hint,
   .streak-pill-label {
@@ -30,41 +30,28 @@
   }
   .search-trigger {
     min-width: auto;
-    padding: 10px;
-  }
-  .topbar {
-    gap: 14px;
-  }
-  .hero-welcome {
-    grid-template-columns: minmax(0, 1fr) 200px;
-    padding: 30px 32px;
+    width: 34px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
-@media (max-width: 1120px) {
-  .dashboard-grid,
-  .timer-layout,
-  .goals-core-grid,
-  .settings-grid,
-  .home-snapshot-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Tablet & Mobile Drawer */
-@media (max-width: 920px) {
+@media (max-width: 860px) {
   .sidebar,
   .app-shell.sidebar-collapsed .sidebar,
   html.sidebar-pre-collapsed .sidebar {
-    width: min(304px, 86vw);
-    padding: 22px 18px 18px;
+    width: 260px;
+    max-width: 84vw;
+    padding: 14px 12px 12px;
     transform: translateX(-105%);
     box-shadow: var(--shadow-lg);
+    overflow-x: hidden;
   }
   .app-shell.mobile-nav-open .sidebar {
     transform: translateX(0);
   }
 
+  /* Restore full labels inside mobile drawer even if desktop was collapsed */
   .app-shell.sidebar-collapsed .brand-text,
   .app-shell.sidebar-collapsed .sidebar-date-chip,
   .app-shell.sidebar-collapsed .nav-label,
@@ -80,10 +67,13 @@
     display: flex;
   }
   .app-shell.sidebar-collapsed .sidebar-quote { display: block; }
+  .app-shell.sidebar-collapsed .nav-badge:not([hidden]),
+  html.sidebar-pre-collapsed .nav-badge:not([hidden]) { display: inline-flex; }
+  .app-shell.sidebar-collapsed .sidebar-header { flex-direction: row; justify-content: space-between; }
+  .app-shell.sidebar-collapsed .brand-btn { flex: 1 1 auto; justify-content: flex-start; padding: 2px; }
   .app-shell.sidebar-collapsed .sidebar-nav { overflow-y: auto; overflow-x: hidden; }
-  .app-shell.sidebar-collapsed .nav-item { justify-content: flex-start; padding: 12px 15px; }
+  .app-shell.sidebar-collapsed .nav-item { width: 100%; height: 38px; justify-content: flex-start; gap: 9px; padding: 0 10px; margin: 0; }
   .app-shell.sidebar-collapsed .nav-item::after { display: none; }
-  .app-shell.sidebar-collapsed .nav-active-rail { display: block; }
 
   .sidebar-collapse-btn { display: none; }
   .sidebar-close-mobile { display: inline-grid; }
@@ -96,34 +86,26 @@
   .mobile-menu-btn { display: inline-grid; }
 
   .topbar {
-    padding: 12px 20px;
-    min-height: 76px;
+    padding: 10px 18px;
+    min-height: 60px;
   }
   .topbar-title {
-    font-size: clamp(1.55rem, 4.4vw, 2.15rem);
+    font-size: 1.375rem; /* 22px */
   }
   .content-area {
-    padding: 24px 20px 96px;
+    padding: 18px 18px 80px;
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .hero-welcome {
     grid-template-columns: 1fr;
-    padding: 26px 24px;
-    gap: 20px;
+    padding: 18px 18px;
+    gap: 14px;
   }
   .hero-illustration {
-    order: -1;
-    justify-content: flex-start;
+    display: none;
   }
-  .hero-illustration img {
-    max-width: 160px;
-  }
-  .hero-title {
-    font-size: clamp(1.85rem, 6.2vw, 2.35rem);
-  }
-  .dashboard-secondary-grid,
   .schedule-summary-strip,
   .form-grid,
   .exams-grid,
@@ -133,52 +115,38 @@
   }
   .quick-add-btn { display: none; }
   .mobile-fab { display: inline-flex; }
-  .timeline-session-card { flex-direction: column; gap: 12px; }
-  .timeline-time-col { display: flex; align-items: baseline; gap: 10px; }
-  .toast-container { left: 16px; right: 16px; bottom: 96px; max-width: none; }
-  .timer-stage { padding: 30px 20px; }
+  .timeline-session-card { flex-direction: column; gap: 10px; }
+  .timeline-time-col { display: flex; align-items: baseline; gap: 8px; }
+  .toast-container { left: 14px; right: 14px; bottom: 80px; max-width: none; }
+  .timer-stage { padding: 22px 16px; }
   .timer-ring-wrap,
-  .timer-ring-wrap svg { width: 256px; height: 256px; }
-  .timer-display { font-size: 3.25rem; }
+  .timer-ring-wrap svg { width: 224px; height: 224px; }
+  .timer-display { font-size: 2.55rem; }
 }
 
-/* Phones 360px–560px: guarantee generous title space & unclipped popover */
-@media (max-width: 560px) {
+@media (max-width: 520px) {
   .topbar {
     padding: 10px 14px;
-    gap: 10px;
+    gap: 8px;
   }
-  .topbar-right {
-    gap: 7px;
-  }
-  .topbar-icon-btn,
-  .mobile-menu-btn,
-  .search-trigger {
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    justify-content: center;
-  }
-  .streak-pill {
-    display: none;
-  }
+  .topbar-right { gap: 6px; }
+  .streak-pill,
   .topbar-subtitle {
     display: none;
   }
   .reminder-popover {
     position: fixed;
-    top: 74px;
+    top: 64px;
     left: 14px;
     right: 14px;
     width: auto;
     max-width: none;
   }
   .stats-grid { grid-template-columns: 1fr; }
-  .date-nav-label { min-width: 118px; font-size: 0.875rem; }
-  .card { padding: 20px 18px; }
-  .modal-dialog { border-radius: var(--radius-lg); }
-  .modal-header, .modal-body { padding-left: 18px; padding-right: 18px; }
-  .welcome-dialog { padding: 24px 18px 20px; }
+  .date-nav-label { min-width: 118px; font-size: 0.8125rem; }
+  .card { padding: 15px 16px; }
+  .modal-header, .modal-body { padding-left: 16px; padding-right: 16px; }
+  .welcome-dialog { padding: 22px 16px 18px; }
   .welcome-actions { flex-direction: column-reverse; }
   .welcome-actions .btn { width: 100%; }
   .filters-bar .select { width: 100%; min-width: 0; }

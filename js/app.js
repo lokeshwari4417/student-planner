@@ -73,7 +73,7 @@
     checkCelebrations() {
       const todayStr = Storage.localDateStr();
       const todayMins = U.getStudyMinutesForDate(this.state, todayStr);
-      const goalMins = Math.max(15, Number(this.state.settings.dailyStudyGoalMinutes) || 240);
+      const goalMins = Math.max(15, Number(this.state.settings.dailyStudyGoalMinutes) || 180);
       if (todayMins >= goalMins && !this.state.meta.celebratedGoalDates.includes(todayStr)) {
         this.state.meta.celebratedGoalDates.push(todayStr);
         U.fireConfetti(140);
@@ -213,14 +213,14 @@
       if (!body) return;
 
       if (!reminders.length) {
-        body.innerHTML = `<p class="muted" style="padding:20px;text-align:center;font-size:0.95rem;">No urgent deadlines right now. Enjoy your calm study flow!</p>`;
+        body.innerHTML = `<p class="muted" style="padding:18px;text-align:center;font-size:0.84375rem;">No urgent deadlines right now. Enjoy your calm study flow!</p>`;
         return;
       }
 
       body.innerHTML = reminders.map((r) => `
         <button type="button" class="reminder-item" data-rem-nav="${r.nav}">
-          <span class="stat-icon ${r.urgent ? 'coral' : (r.type === 'exam' ? 'butter' : 'sage')}" style="width:36px;height:36px;border-radius:11px;">
-            <i data-lucide="${r.type === 'exam' ? 'graduation-cap' : r.type === 'schedule' ? 'calendar-days' : 'check-square'}" style="width:17px;height:17px;"></i>
+          <span class="stat-icon ${r.urgent ? 'coral' : (r.type === 'exam' ? 'butter' : 'sage')}" style="width:32px;height:32px;border-radius:8px;">
+            <i data-lucide="${r.type === 'exam' ? 'graduation-cap' : r.type === 'schedule' ? 'calendar-days' : 'check-square'}" style="width:15px;height:15px;"></i>
           </span>
           <div>
             <strong>${U.escapeHtml(r.title)}</strong>
@@ -248,17 +248,6 @@
         pop.hidden = true;
         pop.classList.remove('closing');
       }, 175);
-    },
-
-    updateNavRail() {
-      const rail = document.getElementById('navActiveRail');
-      const nav = document.getElementById('sidebarNav');
-      const active = nav?.querySelector('.nav-item.active');
-      if (!rail || !active) return;
-      const top = active.offsetTop + Math.round((active.offsetHeight - 28) / 2);
-      rail.style.transform = `translateY(${top}px)`;
-      rail.style.height = '28px';
-      rail.style.opacity = '1';
     },
 
     updateChrome() {
@@ -327,7 +316,6 @@
 
       this.toggleMobileMenu(false);
       this.renderCurrentView();
-      requestAnimationFrame(() => this.updateNavRail());
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
@@ -456,7 +444,7 @@
       }
 
       if (!hits.length) {
-        host.innerHTML = `<p class="muted" style="padding:28px;text-align:center;font-size:1rem;">No results found for “${U.escapeHtml(query)}”.</p>`;
+        host.innerHTML = `<p class="muted" style="padding:24px;text-align:center;font-size:0.875rem;">No results found for “${U.escapeHtml(query)}”.</p>`;
         return;
       }
 
@@ -464,8 +452,8 @@
         <button type="button" class="search-result-item" data-sr-nav="${h.nav}">
           <span class="search-result-icon"><i data-lucide="${h.icon}"></i></span>
           <div style="min-width:0;flex:1;">
-            <div style="font-weight:700;font-size:1.02rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escapeHtml(h.title)}</div>
-            <div style="font-size:0.875rem;color:var(--text-muted);">${U.escapeHtml(h.sub)}</div>
+            <div style="font-weight:600;font-size:0.875rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escapeHtml(h.title)}</div>
+            <div style="font-size:0.78125rem;color:var(--text-muted);">${U.escapeHtml(h.sub)}</div>
           </div>
         </button>
       `).join('');
@@ -584,6 +572,8 @@
 
       if (this.storageStatus?.error) {
         U.showToast(this.storageStatus.error, 'error', 6500);
+      } else if (this.storageStatus?.dedupedCount > 0) {
+        U.showToast(`Removed ${this.storageStatus.dedupedCount} exact duplicate ID record(s) from saved storage.`, 'info', 4800);
       }
 
       // Sidebar & header nav bindings
@@ -686,8 +676,6 @@
       // Render initial view immediately (no artificial loading screen)
       this.navigate('dashboard');
       U.refreshIcons(document);
-      requestAnimationFrame(() => this.updateNavRail());
-      window.addEventListener('resize', () => this.updateNavRail());
 
       if (this.state.meta && this.state.meta.onboarded === false) {
         requestAnimationFrame(() => this.openWelcomeModal());

@@ -93,16 +93,6 @@
             bodyEl.querySelector('#taskDue').focus();
             return;
           }
-          const isDup = state.tasks.some((t) =>
-            (!existing || t.id !== existing.id) &&
-            t.dueDate === dueDate &&
-            t.title.trim().toLowerCase() === title.toLowerCase()
-          );
-          if (isDup) {
-            errEl.hidden = false;
-            errEl.innerHTML = `<span class="form-error" role="alert">A task with this exact name is already due on ${U.formatReadableDate(dueDate)}.</span>`;
-            return;
-          }
           submitting = true;
           const submitBtn = bodyEl.querySelector('#taskSubmitBtn');
           if (submitBtn) submitBtn.disabled = true;
@@ -260,8 +250,8 @@
     } else if (!overdue.length) {
       html += `<div class="card">${U.emptyStateHtml({
         img: 'empty-tasks.svg',
-        title: state.tasks.length ? 'No tasks match your filter' : 'No tasks yet',
-        text: state.tasks.length ? 'Try clearing the search box or choosing "All statuses".' : "You haven't added any tasks yet. Start by adding your first task.",
+        title: state.tasks.length ? 'No tasks match your filter' : 'No tasks yet. Create your first task.',
+        text: state.tasks.length ? 'Try clearing the search box or choosing "All statuses".' : 'Add assignments, homework, or revision steps to keep everything in one place.',
         ctaLabel: state.tasks.length ? 'Clear Filters' : 'Add Task',
         ctaId: state.tasks.length ? 'tasksClearFilters' : 'tasksEmptyAdd'
       })}</div>`;

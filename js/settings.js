@@ -329,14 +329,14 @@
               <strong>${check.data.sessions.length}</strong> timetable sessions, <strong>${check.data.goals.length}</strong> goals,
               <strong>${check.data.exams.length}</strong> exams, and <strong>${check.data.timerHistory.length}</strong> focus logs.
             </p>
-            <div class="setting-row" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:12px;">
+            <div class="setting-row" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:11px 14px;margin-bottom:10px;">
               <div>
                 <div class="setting-label">Merge Safely (Recommended)</div>
                 <div class="setting-desc">Adds ${mergePreview.stats.added} new item(s) and skips ${mergePreview.stats.skipped} duplicate(s). Keeps your existing data.</div>
               </div>
               <button type="button" class="btn btn-sage btn-sm" id="impMergeBtn">Merge</button>
             </div>
-            <div class="setting-row" style="border:1px solid rgba(185,68,58,0.28);border-radius:var(--radius-md);padding:14px 16px;">
+            <div class="setting-row" style="border:1px solid rgba(185,68,58,0.28);border-radius:var(--radius-md);padding:11px 14px;">
               <div>
                 <div class="setting-label" style="color:var(--danger);">Replace Existing Data</div>
                 <div class="setting-desc">Overwrites all current entries with the backup file.</div>

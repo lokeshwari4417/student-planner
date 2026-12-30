@@ -152,6 +152,7 @@
             s.date === date &&
             s.startTime === startTime &&
             s.endTime === endTime &&
+            s.subjectId === subjectId &&
             s.title.trim().toLowerCase() === title.toLowerCase()
           );
           if (isDuplicate) {
@@ -253,14 +254,14 @@
     if (!daySessions.length) {
       return html + `<div class="card">${U.emptyStateHtml({
         img: 'empty-schedule.svg',
-        title: 'Nothing planned for this day',
-        text: 'Your timetable is empty. Create your first study session.',
+        title: 'Your schedule is currently empty.',
+        text: 'Add a study block to plan your day calmly.',
         ctaLabel: 'Add Study Session',
         ctaId: 'schedEmptyAddBtn'
       })}</div>`;
     }
 
-    html += `<div class="item-list" style="gap:16px;">${daySessions.map((s) => {
+    html += `<div class="item-list" style="gap:10px;">${daySessions.map((s) => {
       const subj = U.getSubject(state, s.subjectId);
       const color = subj?.color || '#D98770';
       const isOverlap = overlaps.has(s.id);
@@ -312,7 +313,7 @@
               <div class="week-day-name">${dayName}</div>
               <div class="week-day-num">${d.getDate()}</div>
             </div>
-            <span class="muted" style="font-size:0.875rem;font-weight:700;">${dayTotal ? U.formatHoursMinutes(dayTotal) : ''}</span>
+            <span class="muted" style="font-size:0.75rem;font-weight:700;">${dayTotal ? U.formatHoursMinutes(dayTotal) : ''}</span>
           </div>
           ${daySess.map((s) => {
             const subj = U.getSubject(state, s.subjectId);

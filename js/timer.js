@@ -10,7 +10,7 @@
   const { localDateStr } = Storage;
   const U = global.StudyBloomUtils;
 
-  const RING_RADIUS = 138;
+  const RING_RADIUS = 108;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 
   const timer = {
@@ -303,9 +303,9 @@
           </div>
 
           <div class="timer-ring-wrap circular-ring">
-            <svg width="316" height="316" viewBox="0 0 316 316" aria-hidden="true">
-              <circle class="ring-bg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"></circle>
-              <circle id="timerRingFg" class="ring-fg" cx="158" cy="158" r="${RING_RADIUS}" stroke-width="16"
+            <svg width="252" height="252" viewBox="0 0 252 252" aria-hidden="true">
+              <circle class="ring-bg" cx="126" cy="126" r="${RING_RADIUS}" stroke-width="12"></circle>
+              <circle id="timerRingFg" class="ring-fg" cx="126" cy="126" r="${RING_RADIUS}" stroke-width="12"
                 stroke="${timer.mode === 'short' || timer.mode === 'long' ? '#4F6E42' : '#C97961'}"
                 stroke-dasharray="${RING_CIRC.toFixed(2)}"
                 stroke-dashoffset="${dashOffset.toFixed(2)}"></circle>
@@ -338,20 +338,20 @@
 
           <div class="custom-duration-row">
             <label for="timerCustomMin">Custom (min):</label>
-            <input type="number" class="input" id="timerCustomMin" min="1" max="180" value="${Math.round(timer.durationSec / 60)}" style="width:82px;padding:7px 10px;text-align:center;" />
+            <input type="number" class="input" id="timerCustomMin" min="1" max="180" value="${Math.round(timer.durationSec / 60)}" style="width:74px;padding:6px 8px;text-align:center;" />
             <button type="button" class="btn btn-secondary btn-sm" id="timerApplyCustomBtn">Apply</button>
             ${(timer.mode === 'focus' || timer.mode === 'custom') && timer.remainingSec < timer.durationSec - 60
               ? `<button type="button" class="btn btn-ghost btn-sm" id="timerLogEarlyBtn"><i data-lucide="check"></i>Save elapsed</button>`
               : ''}
           </div>
 
-          <p class="timer-message" style="margin-top:20px;">“${U.escapeHtml(U.TIMER_MESSAGES[timer.msgIndex])}”</p>
-          <p class="muted" style="font-size:0.9rem;margin-top:12px;">Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer. Active timers survive page refresh.</p>
+          <p class="timer-message" style="margin-top:14px;">“${U.escapeHtml(U.TIMER_MESSAGES[timer.msgIndex])}”</p>
+          <p class="muted" style="font-size:0.8125rem;margin-top:10px;">Press <kbd class="kbd-hint">Space</kbd> to start or pause when viewing the timer. Active timers survive page refresh.</p>
         </section>
 
-        <div style="display:flex;flex-direction:column;gap:22px;">
+        <div style="display:flex;flex-direction:column;gap:16px;">
           <section class="card">
-            <h2 class="card-title" style="margin-bottom:14px;">Focus Summary</h2>
+            <h2 class="card-title" style="margin-bottom:10px;">Focus Summary</h2>
             <div class="goal-ring-stats" style="border-top:none;padding-top:0;">
               <div class="mini-metric">
                 <strong>${U.formatHoursMinutes(todayFocusMins)}</strong>
@@ -375,17 +375,17 @@
               ? `<div class="item-list">${recentLogs.map((h) => {
                   const subj = U.getSubject(state, h.subjectId);
                   return `
-                    <div class="session-row" style="padding:13px 15px;">
+                    <div class="session-row" style="padding:10px 12px;">
                       <span class="subj-dot" style="background:${subj?.color || '#C97961'};"></span>
                       <div class="item-body">
-                        <div class="item-title" style="font-size:1rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
+                        <div class="item-title" style="font-size:0.875rem;">${U.escapeHtml(subj?.name || 'General Focus')}</div>
                         <div class="item-meta">${U.formatReadableDate(h.date)} · ${h.durationMinutes} min sprint</div>
                       </div>
                       <span class="chip chip-done">+${h.durationMinutes}m</span>
                     </div>
                   `;
                 }).join('')}</div>`
-              : `<p class="muted" style="font-size:0.95rem;">No focus sprints recorded yet. Complete your first session to see it logged here.</p>`
+              : `<p class="muted" style="font-size:0.84375rem;">No focus sprints recorded yet. Complete your first session to see it logged here.</p>`
             }
           </section>
         </div>

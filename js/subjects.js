@@ -175,7 +175,7 @@
                   <button type="button" class="icon-btn sm danger" data-subj-delete="${s.id}" aria-label="Delete ${U.escapeHtml(s.name)}"><i data-lucide="trash-2"></i></button>
                 </div>
               </div>
-              ${s.description ? `<p class="muted" style="font-size:0.92rem;line-height:1.45;">${U.escapeHtml(s.description)}</p>` : ''}
+              ${s.description ? `<p class="muted" style="font-size:0.8125rem;line-height:1.45;">${U.escapeHtml(s.description)}</p>` : ''}
 
               <div class="subject-metrics">
                 <div class="subject-hours-big">${doneHrs.toFixed(1)}h <span>/ ${s.targetHours}h target</span></div>
@@ -195,7 +195,7 @@
         }).join('')}</div>`
       : `<div class="card">${U.emptyStateHtml({
           img: 'empty-subjects.svg',
-          title: 'No subjects yet',
+          title: 'No subjects added yet.',
           text: 'Add your subjects to organize your study schedule.',
           ctaLabel: 'Add Subject',
           ctaId: 'subjEmptyAdd'
